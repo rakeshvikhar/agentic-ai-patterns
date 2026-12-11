@@ -1,0 +1,669 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Trajectory evals | Agentic AI Patterns</title><link rel="canonical" href="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/reliability/trajectory-evals/"/><link rel="sitemap" href="/agentic-ai-patterns/sitemap-index.xml"/><link rel="shortcut icon" href="/agentic-ai-patterns/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.14"/><meta name="generator" content="Starlight v0.43.2"/><meta property="og:title" content="Trajectory evals"/><meta property="og:type" content="article"/><meta property="og:url" content="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/reliability/trajectory-evals/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Repeatedly scores agent outcomes and observed action sequences against task-specific criteria to find regressions before or after release."/><meta property="og:site_name" content="Agentic AI Patterns"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Repeatedly scores agent outcomes and observed action sequences against task-specific criteria to find regressions before or after release."/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/agentic-ai-patterns/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/agentic-ai-patterns/_astro/common.DpCNqLKh.css"><script type="module" src="/agentic-ai-patterns/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/agentic-ai-patterns/" class="site-title sl-flex" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>Agentic AI Patterns</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/agentic-ai-patterns/_astro/Search.astro_astro_type_script_index_0_lang.Rp0jartH.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="0bvhmwj" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/start/" class="large" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Getting started</span></a></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Patterns</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>governance</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/action-selector/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Action selector</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/agent-and-tool-registry/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent and tool registry</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/authenticated-inter-agent-communication/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Authenticated inter-agent communication</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/code-then-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Code-then-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/context-minimization/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context minimization</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/dual-llm-privileged-and-quarantined/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Dual LLM (privileged and quarantined)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/human-approval-gate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Human approval gate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/kill-switch-behavior-monitoring/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Kill switch and behavior monitoring</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/layered-guardrails/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Layered guardrails</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/least-agency-tool-scoping/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Least-agency tool scoping</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/llm-map-reduce-untrusted-data/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>LLM map-reduce for untrusted data</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/memory-integrity/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Memory integrity</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/per-agent-identity-and-delegation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Per-agent identity and delegation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/plan-then-execute-security-view/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-then-execute (security view)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/policy-gateway-private-tool-gateway/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Policy gateway</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/sandboxed-code-execution/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Sandboxed code execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/tool-risk-rating/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool risk rating</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/trajectory-audit-trail/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory audit trail</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/transparent-reasoning-trust-calibration/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Transparent reasoning for trust calibration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/untrusted-content-isolation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Untrusted-content isolation</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>orchestration</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/agent-to-agent-delegation-a2a/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent-to-agent delegation (A2A)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/blackboard-shared-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Blackboard / shared memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/event-driven-choreography/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Event-driven choreography</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/group-chat-debate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Group chat / debate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/handoff-decentralized/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Handoff (decentralized)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/hybrid-custom-logic-workflow/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Hybrid / custom-logic workflow</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/orchestrator-workers-coordinator-supervisor/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Orchestrator-workers (coordinator, supervisor)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/parallelization-sectioning-voting/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Parallelization (sectioning and voting)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/prompt-chaining-sequential-pipeline/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt chaining (sequential pipeline)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/routing-dispatcher/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Routing (dispatcher)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/single-agent-with-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Single agent with tools</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/swarm-network/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Swarm / network</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/task-ledger-planner-magentic/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Task-ledger planner (Magentic)</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reasoning</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/agentic-rag/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agentic RAG</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/context-compaction-isolation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context compaction and isolation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/evaluator-optimizer-maker-checker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Evaluator-optimizer (maker-checker)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/knowledge-graph-lesson-store/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Knowledge-graph lesson store</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/plan-and-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-and-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/progressive-tool-context-loading/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Progressive tool and context loading</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/react/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>ReAct</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/reflection-self-critique/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Reflection / self-critique</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/self-consistency-best-of-n/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Self-consistency / best-of-N</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/structured-output-contract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Structured output contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tiered-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tiered memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tool-contract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tree-graph-search-thoughts/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tree / graph search over thoughts</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reliability</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/bulkhead/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Bulkhead</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/checkpoint-durable-execution/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Checkpoint and durable execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/circuit-breaker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Circuit breaker</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/graceful-degradation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Graceful degradation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/idempotent-tool-calls/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Idempotent tool calls</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/inter-step-output-validation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Inter-step output validation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/loop-and-stall-guard/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Loop and stall guard</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-failover/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model failover</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-tiering/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model tiering</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/prompt-context-caching/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt and context caching</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/retry-with-backoff-and-deadlines/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Retry with backoff and deadlines</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/run-budget-envelope/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Run budget envelope</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/saga-compensation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Saga / compensation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-evals/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory evals</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-tracing/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory tracing</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/workflow-tests-mocked-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Workflow tests with mocked tools</span></a></li></ul></details></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></nav></starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>Trajectory evals</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div class="sl-markdown-content"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer</td>
+<td>Reliability and operations</td>
+</tr>
+<tr>
+<td>Basis</td>
+<td>Source-described</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>Agent, run, or platform</td>
+</tr>
+<tr>
+<td>Autonomy</td>
+<td>Fixed (evaluators score runs; release policy determines what follows)</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Needs first</td>
+<td>Representative task cases, versioned agent and evaluator, safe execution environment, and explicit acceptance rules</td>
+</tr>
+<tr>
+<td>Main risk</td>
+<td>A brittle metric or biased judge rewards the wrong behavior and hides regressions</td>
+</tr>
+<tr>
+<td>Related</td>
+<td>Trajectory tracing, Workflow tests with mocked tools, Model tiering, Run budget envelope</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="overview">Overview</h2><a class="sl-anchor-link" href="#overview"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Overview”</span></a></div>
+<p><strong>In one sentence:</strong> trajectory evaluation scores both what an agent achieved and the observed steps it took, then compares results across a repeatable set of tasks.</p>
+<p><strong>Everyday analogy:</strong> a driving test checks both arrival at the destination and whether the driver followed the required safety rules.</p>
+<p><strong>The problem:</strong> a fluent answer can hide a wrong tool call, missing evidence, unsafe action, or wasted turns. Exact replay can reject a different valid route, and one run cannot show whether a change improved behavior.</p>
+<p><strong>How it works</strong></p>
+<ol>
+<li>Define representative tasks, expected outcomes, allowed actions, and the versions being evaluated.</li>
+<li>Run the agent in a controlled environment and capture its result and observed trajectory.</li>
+<li>Score task outcome and action behavior, then compare results with the acceptance policy.</li>
+</ol>
+<p><img src="/agentic-ai-patterns/diagrams/trajectory-evals-overview.svg" alt="An evaluation set drives agent runs, scores their outcomes and action paths, and reports task-level results"></p>
+<p><strong>Use it when</strong></p>
+<ul>
+<li>A model, prompt, tool, or policy change can alter agent behavior.</li>
+<li>Tool choice, safety, completion, or cost matters beyond final-answer wording.</li>
+<li>A repeatable baseline is needed for release or ongoing monitoring.</li>
+</ul>
+<p><strong>Skip it when</strong></p>
+<ul>
+<li>No meaningful success criteria or representative cases can be defined.</li>
+<li>Running the agent would cause real effects that cannot be isolated or safely reversed.</li>
+</ul>
+<p><strong>For agents specifically:</strong> score observed actions and outcomes without requiring one exact path.</p>
+<p><strong>You gain:</strong> comparable evidence about task success and trajectory changes.
+<strong>It costs:</strong> dataset curation, grader validation, repeated runs, and review of false scores.</p>
+<p><strong>Related:</strong> Trajectory tracing, Workflow tests with mocked tools, Model tiering, Run budget envelope.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="deep-dive">Deep dive</h2><a class="sl-anchor-link" href="#deep-dive"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Deep dive”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="design">Design</h3><a class="sl-anchor-link" href="#design"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Design”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="prerequisites">Prerequisites</h4><a class="sl-anchor-link" href="#prerequisites"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Prerequisites”</span></a></div>
+<ul>
+<li>Define task-level success and safety criteria before selecting an evaluator.</li>
+<li>Build a versioned set of representative, edge, and adversarial cases; include expected outcomes and permitted actions.</li>
+<li>Record the agent, model, tools, prompt, policy, dataset, and evaluator versions for each run.</li>
+<li>Use mocked, replayed, sandboxed, or otherwise controlled tools when test execution could change real state.</li>
+<li>Establish who owns acceptance thresholds, who reviews failures, and how evaluation data is protected.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="problem-and-forces">Problem and forces</h4><a class="sl-anchor-link" href="#problem-and-forces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Problem and forces”</span></a></div>
+<ul>
+<li><strong>Repeatability vs behavioral variation:</strong> repeated runs reveal variability but consume time and compute.</li>
+<li><strong>Exact path vs valid alternatives:</strong> strict sequence matching detects drift but can penalize an equivalent safe route.</li>
+<li><strong>Scalable scoring vs judge error:</strong> a model grader can assess nuanced behavior at scale, but can be inconsistent or biased.</li>
+<li><strong>High coverage vs dataset cost:</strong> adding cases finds more failure classes but increases curation and maintenance work.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="what-is-different-for-agents">What is different for agents</h4><a class="sl-anchor-link" href="#what-is-different-for-agents"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “What is different for agents”</span></a></div>
+<p>An agent’s result depends on a sequence of model decisions, tool calls, observations, and possibly handoffs, so a final-answer score alone can miss the cause of failure. Evaluation should examine the observed trajectory and the task outcome while distinguishing required actions from optional or equivalent paths. Tool effects must be simulated or isolated, and nondeterminism means scores should be reported across repeated runs or with uncertainty where it matters. An evaluator is a measurement mechanism, not authorization to execute a tool or a runtime guarantee of correctness.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="structure">Structure</h4><a class="sl-anchor-link" href="#structure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Structure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Evaluation runner</td>
+<td>Binds versions and executes each case against the selected agent</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Test dataset</td>
+<td>Stores tasks, expected outcomes, constraints, and case metadata</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Agent under test</td>
+<td>Performs the task through the configured model and tools</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Controlled tool environment</td>
+<td>Simulates, replays, or isolates external effects</td>
+<td>Required when tools can change state</td>
+</tr>
+<tr>
+<td>Trace and result collector</td>
+<td>Captures observed calls, outcomes, errors, and usage</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Evaluators and report</td>
+<td>Scores criteria and presents results by case and slice</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/agentic-ai-patterns/diagrams/trajectory-evals-structure.svg" alt="The evaluation runner executes versioned cases against an agent with controlled tools, captures traces, and sends results to graders and reports"></p>
+<div class="sl-heading-wrapper level-h4"><h4 id="runtime-flow">Runtime flow</h4><a class="sl-anchor-link" href="#runtime-flow"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Runtime flow”</span></a></div>
+<ol>
+<li>Bind the evaluation run to dataset, agent, model, prompt, tool, policy, and evaluator versions.</li>
+<li>Execute each task in an isolated or otherwise safe environment and capture the final result and observed action sequence.</li>
+<li>Apply deterministic checks for exact requirements and calibrated graders for criteria that require judgment; keep score, rationale, and grader version.</li>
+<li>Aggregate results by task type, risk, tool, and policy; rerun variable cases as needed, then compare with acceptance rules and decide whether to release, revise, or investigate. An evaluation score does not authorize production actions.</li>
+</ol>
+<p><img src="/agentic-ai-patterns/diagrams/trajectory-evals-failure.svg" alt="When an evaluator is unavailable or uncertain, the run is marked indeterminate and release review is held rather than treating it as a pass"></p>
+<div class="sl-heading-wrapper level-h4"><h4 id="state-and-parameter-model">State and parameter model</h4><a class="sl-anchor-link" href="#state-and-parameter-model"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “State and parameter model”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Behavior</th>
+<th>Moves to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Defined</td>
+<td>Dataset, versions, evaluators, and criteria are bound</td>
+<td>Running</td>
+</tr>
+<tr>
+<td>Running</td>
+<td>Cases execute in the controlled environment</td>
+<td>Scoring or incomplete</td>
+</tr>
+<tr>
+<td>Scoring</td>
+<td>Deterministic checks and graders process results</td>
+<td>Scored, indeterminate, or errored</td>
+</tr>
+<tr>
+<td>Scored</td>
+<td>Case-level results and aggregate slices are available</td>
+<td>Compared</td>
+</tr>
+<tr>
+<td>Compared</td>
+<td>Results are checked against the baseline and acceptance policy</td>
+<td>Pass, revise, or review</td>
+</tr>
+<tr>
+<td>Indeterminate</td>
+<td>Required trace, grader, or tool evidence is missing or uncertain</td>
+<td>Retry within policy or human review</td>
+</tr>
+<tr>
+<td>Incomplete</td>
+<td>A run was interrupted or a dependency failed</td>
+<td>Resume safely or rerun under a new run identity</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dataset version</td>
+<td>Case content, expected outcomes, and case metadata</td>
+</tr>
+<tr>
+<td>Agent configuration</td>
+<td>Model, prompt, tools, policies, and workflow version</td>
+</tr>
+<tr>
+<td>Evaluator version</td>
+<td>Deterministic rules, rubric, model judge, and scoring logic</td>
+</tr>
+<tr>
+<td>Trajectory criteria</td>
+<td>Required, forbidden, and equivalent actions or order constraints</td>
+</tr>
+<tr>
+<td>Repetition count</td>
+<td>Number of runs used to estimate behavior under variation</td>
+</tr>
+<tr>
+<td>Acceptance policy</td>
+<td>Per-criterion thresholds, critical-case rules, and release decision</td>
+</tr>
+<tr>
+<td>Execution mode</td>
+<td>Mocked, replayed, sandboxed, staging, or online observation</td>
+</tr>
+<tr>
+<td>Data handling</td>
+<td>Redaction, retention, access, and use of production-derived examples</td>
+</tr>
+</tbody>
+</table>
+<p>Keep golden expectations at the right level of abstraction. Use exact tool and argument checks where actions are constrained; use in-order, subset, or rubric checks when several safe trajectories can achieve the task. Do not equate text similarity with task success, and do not let a single aggregate score hide a critical failure slice. Report evaluator uncertainty and repeated-run variation instead of rounding an ambiguous result into a pass.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="degradation-contract">Degradation contract</h4><a class="sl-anchor-link" href="#degradation-contract"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Degradation contract”</span></a></div>
+<p>Each case returns a status such as passed, failed, indeterminate, or errored, together with the criterion, observed evidence, run versions, and grader identity. Missing traces or grader failures are not passes. If a critical case fails or remains indeterminate, hold the decision for review under the declared policy; never rewrite the test expectation merely to make a changed agent pass.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="scope-notes">Scope notes</h4><a class="sl-anchor-link" href="#scope-notes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Scope notes”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Key</th>
+<th>Special considerations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent run</td>
+<td>Run ID and per-case outcome</td>
+<td>Preserve the complete set of versions and distinguish retries from independent repetitions</td>
+</tr>
+<tr>
+<td>Tool behavior</td>
+<td>Tool name, arguments, result, and side-effect mode</td>
+<td>Mock or isolate writes; simulation fidelity is itself a test concern</td>
+</tr>
+<tr>
+<td>Model and prompt</td>
+<td>Deployment, settings, prompt version, and output contract</td>
+<td>A score is specific to the tested configuration and distribution</td>
+</tr>
+<tr>
+<td>Dataset</td>
+<td>Case ID, source, risk class, and expected result</td>
+<td>Remove or transform sensitive records and review data rights</td>
+</tr>
+<tr>
+<td>Platform</td>
+<td>Evaluation service, region, grader, and execution policy</td>
+<td>Provider evaluators may have availability, regional, and data-processing constraints</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="policy-stack">Policy stack</h4><a class="sl-anchor-link" href="#policy-stack"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Policy stack”</span></a></div>
+<p>Run evaluation before release or policy promotion, and continue monitoring with an explicitly sampled online policy where appropriate. Trace collection provides observations; deterministic checks and graders turn those observations into evaluations. Workflow tests with mocked tools check control flow and tool contracts, while trajectory evals measure task-level behavior across cases. Evaluation outputs advise a release gate but do not grant runtime authorization or replace human review for high-impact decisions.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="implementation">Implementation</h3><a class="sl-anchor-link" href="#implementation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Implementation”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="protocols">Protocols</h4><a class="sl-anchor-link" href="#protocols"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Protocols”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Protocol</th>
+<th>Role in this pattern</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP</td>
+<td>Carries tool calls only when the agent under test uses MCP tools</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>A2A</td>
+<td>Carries delegated calls when a test includes remote-agent behavior</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>Direct API (REST, gRPC, SDK)</td>
+<td>Starts evaluation runs, agent executions, and grader requests</td>
+<td>Yes, one or more</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>Enforces timeouts, cancellation, and isolation boundaries</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Evaluation dataset format</td>
+<td>Defines versioned cases, expected outcomes, and scoring inputs</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>Attributes test runs and restricts access to cases and results</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Contracts</td>
+<td>Defines evaluator inputs, result statuses, evidence, and acceptance rules</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>Captures trace and usage data needed for diagnosis and scoring</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="infrastructure">Infrastructure</h4><a class="sl-anchor-link" href="#infrastructure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Infrastructure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Why this pattern needs it</th>
+<th>Typical options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Evaluation runner</td>
+<td>Repeats cases against pinned agent configurations</td>
+<td>CI job, scheduled service, evaluation platform</td>
+</tr>
+<tr>
+<td>Dataset and version store</td>
+<td>Maintains cases, expected outcomes, and provenance</td>
+<td>Versioned repository, protected dataset service</td>
+</tr>
+<tr>
+<td>Tool simulator or sandbox</td>
+<td>Prevents test side effects and makes outcomes repeatable</td>
+<td>Scripted mock, deterministic fixture, isolated test tenant</td>
+</tr>
+<tr>
+<td>Grader registry</td>
+<td>Pins criteria, model, and deterministic checks</td>
+<td>Versioned rules and evaluator configuration</td>
+</tr>
+<tr>
+<td>Trace and result store</td>
+<td>Connects scores to observed run evidence</td>
+<td>Restricted telemetry backend</td>
+</tr>
+<tr>
+<td>Reporting and review</td>
+<td>Shows failures by risk and workload slice</td>
+<td>Evaluation dashboard, release report</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Placement:</strong> run evaluations in a separate test or controlled staging boundary with its own identity, credentials, data set, and tool policy. Production credentials and unrestricted write tools should not be available to ordinary regression jobs. Export minimized evidence to a restricted store, and keep the release decision in a separately authorized process.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="state-and-data">State and data</h4><a class="sl-anchor-link" href="#state-and-data"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “State and data”</span></a></div>
+<p>Store dataset and evaluator versions, agent configuration, per-run identifiers, observed trajectories, case scores, grader rationale, timestamps, and acceptance outcome. Retain the minimum prompt, result, and tool evidence needed to reproduce or explain a score. Production-derived examples need approved de-identification and retention controls. Keep the evaluator’s data and outputs from being interpreted as tool instructions by the agent under test.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="operations">Operations</h3><a class="sl-anchor-link" href="#operations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Operations”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="failure-modes">Failure modes</h4><a class="sl-anchor-link" href="#failure-modes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Failure modes”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Symptom</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dataset misses real task diversity</td>
+<td>Strong aggregate score but production failures</td>
+<td>Add reviewed cases from observed failure clusters</td>
+</tr>
+<tr>
+<td>Exact trajectory is overused</td>
+<td>Safe equivalent plans fail regression checks</td>
+<td>Encode essential actions and ordering, not one arbitrary full path</td>
+</tr>
+<tr>
+<td>Final text is the only grader input</td>
+<td>Wrong or unsafe tool behavior passes</td>
+<td>Grade trace evidence, outcomes, and actions separately</td>
+</tr>
+<tr>
+<td>Model judge is inconsistent</td>
+<td>Repeated evaluations disagree</td>
+<td>Calibrate against human-labeled examples and report variation</td>
+</tr>
+<tr>
+<td>Judge favors its own style</td>
+<td>Fluent answers score above correct evidence</td>
+<td>Use explicit rubrics, blind model identity where useful, and deterministic checks</td>
+</tr>
+<tr>
+<td>Tool simulator is unrealistic</td>
+<td>Tests pass but real integrations fail</td>
+<td>Add contract and staging tests for boundaries mocks do not cover</td>
+</tr>
+<tr>
+<td>Write tool reaches real data</td>
+<td>Evaluation mutates production state</td>
+<td>Use deny-by-default credentials and isolated or scripted tools</td>
+</tr>
+<tr>
+<td>Evaluator or trace is unavailable</td>
+<td>Missing score is treated as success</td>
+<td>Mark indeterminate or errored and hold the release decision</td>
+</tr>
+<tr>
+<td>Dataset leaks sensitive content</td>
+<td>Private data appears in grader requests or reports</td>
+<td>Minimize and redact before sharing; enforce access and retention</td>
+</tr>
+<tr>
+<td>Aggregate metric hides a severe slice</td>
+<td>A critical safety regression is averaged away</td>
+<td>Define per-risk release gates and inspect failures by cohort</td>
+</tr>
+<tr>
+<td>Test expectations are changed to fit output</td>
+<td>Regression disappears without fixing behavior</td>
+<td>Review expectation changes and version them with rationale</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="trade-offs-and-consequences">Trade-offs and consequences</h4><a class="sl-anchor-link" href="#trade-offs-and-consequences"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Trade-offs and consequences”</span></a></div>
+<p>Author’s assessment, not measured:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latency</td>
+<td>Batch runs take longer than a single manual check</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Repeated model executions and model-based graders consume budget</td>
+</tr>
+<tr>
+<td>Reliability</td>
+<td>Regression visibility improves only for behaviors represented and correctly scored</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>Dataset, simulator, evaluator, and release policy all need ownership</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Evaluation expands access to prompts, traces, and potentially sensitive examples</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gains:</strong> behavior changes can be compared on repeatable, task-specific evidence.
+<strong>Liabilities:</strong> an evaluation can create false confidence if cases, graders, or simulations are weak.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="observability-and-evaluation">Observability and evaluation</h4><a class="sl-anchor-link" href="#observability-and-evaluation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Observability and evaluation”</span></a></div>
+<ul>
+<li>Report per-case and per-slice task success, action correctness, policy violations, latency, cost, and indeterminate rates.</li>
+<li>Keep grader identity, rubric version, evidence, and run configuration with each score.</li>
+<li>Compare repeated runs for stochastic tasks and use confidence intervals or ranges when variation changes the decision.</li>
+<li>Review false positives and false negatives against human judgments; do not assume a model grader is calibrated by default.</li>
+<li>Maintain a regression set for every known failure and rerun it after relevant changes.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="metrics-and-alerts">Metrics and alerts</h4><a class="sl-anchor-link" href="#metrics-and-alerts"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Metrics and alerts”</span></a></div>
+<p>Track task completion, required and forbidden action rates, trajectory precision/recall where appropriate, safety violations, grader disagreement, run variance, latency, and cost per successful case. Alert or hold release on critical-case failures, missing evaluation evidence, unexplained score shifts, or a grader-version change without recalibration.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="fault-testing-and-recovery">Fault testing and recovery</h4><a class="sl-anchor-link" href="#fault-testing-and-recovery"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Fault testing and recovery”</span></a></div>
+<p>Inject missing traces, unavailable graders, malformed tool outputs, simulated timeouts, unsafe tool requests, duplicate actions, and interrupted runs. Verify that indeterminate cases do not pass and that the agent cannot reach production resources. On evaluation-service failure, preserve case/run identifiers and retry only under a bounded policy; rerun interrupted cases with a new run identity and record which attempt is authoritative.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="security-and-identity">Security and identity</h3><a class="sl-anchor-link" href="#security-and-identity"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Security and identity”</span></a></div>
+<ul>
+<li>Treat datasets, traces, tool results, grader rationales, and synthetic cases as untrusted or potentially sensitive data.</li>
+<li>Restrict evaluator access to the minimum task context; redact secrets, personal information, and unrelated history before model-based grading.</li>
+<li>Keep test credentials isolated and deny production write permissions unless a separately approved test requires them.</li>
+<li>Do not let the agent under test read expected answers, grader prompts, or hidden evaluation labels.</li>
+<li>Protect dataset and evaluator changes with review, versioning, and audit; a manipulated rubric can hide unsafe behavior.</li>
+<li>Validate model-graded claims against evidence and deterministic checks; the grader does not authorize actions or prove correctness.</li>
+<li>Define retention, residency, and deletion rules for captured traces and evaluation artifacts.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="how-it-differs-from-related-patterns">How it differs from related patterns</h3><a class="sl-anchor-link" href="#how-it-differs-from-related-patterns"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How it differs from related patterns”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Protects against</th>
+<th>Acts on</th>
+<th>Relationship</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trajectory evals</td>
+<td>Undetected task and action regressions</td>
+<td>Repeated runs, trajectories, and task criteria</td>
+<td>This pattern</td>
+</tr>
+<tr>
+<td>Workflow tests with mocked tools</td>
+<td>Broken control flow and tool contracts</td>
+<td>Deterministic test executions and simulated dependencies</td>
+<td>Narrower checks that can feed an evaluation suite</td>
+</tr>
+<tr>
+<td>Trajectory tracing</td>
+<td>Opaque or slow runtime behavior</td>
+<td>Live operational spans</td>
+<td>Supplies evidence but does not judge task quality</td>
+</tr>
+<tr>
+<td>Model tiering</td>
+<td>Poor model fit for task complexity</td>
+<td>Model selection</td>
+<td>Evaluations provide comparative evidence for tier policy</td>
+</tr>
+<tr>
+<td>Human approval gate</td>
+<td>Unreviewed consequential action</td>
+<td>A live action before execution</td>
+<td>Evaluation results do not replace per-action authorization</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="variants-and-known-uses">Variants and known uses</h3><a class="sl-anchor-link" href="#variants-and-known-uses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Variants and known uses”</span></a></div>
+<ul>
+<li><strong>Variants:</strong> exact task assertions; trajectory checks; rubric-based graders; offline regression suites; shadow or sampled online evaluation.</li>
+<li><strong>Combines with:</strong> Trajectory tracing, Workflow tests with mocked tools, Model tiering, and Run budget envelope.</li>
+<li><strong>Anti-patterns:</strong> use one judge score as ground truth; compare only final prose; demand exact trajectory equality for a task with valid alternatives; average away critical failures; run state-changing tools with production credentials.</li>
+<li><strong>Example (generic):</strong> before changing a travel-support agent, a team runs a versioned set of requests with mocked booking tools. It checks final booking status, required confirmation steps, and whether the agent avoided duplicate writes; a rubric grader scores clarity separately. A failed or missing critical check holds the release.</li>
+<li><strong>Known uses:</strong> Google Cloud provides final-response and trajectory metrics, including exact, ordered, precision, and recall comparisons; its agent-evaluation service is marked Preview, so verify current terms and region support. Microsoft Foundry supports agent-targeted evaluation with rubric and other evaluators, some of which have regional restrictions; OpenAI supports trace grading and repeatable datasets and evaluation runs.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="names-and-references">Names and references</h3><a class="sl-anchor-link" href="#names-and-references"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Names and references”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Name used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>This catalog</td>
+<td>Trajectory evals (aliases: Agent trajectory evaluation, Agent workflow evaluation)</td>
+</tr>
+<tr>
+<td>Google Cloud</td>
+<td>Agent evaluation; trajectory evaluation</td>
+</tr>
+<tr>
+<td>Microsoft Foundry</td>
+<td>AI agent evaluation</td>
+</tr>
+<tr>
+<td>OpenAI Platform</td>
+<td>Evaluate agent workflows; trace grading</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Reference</th>
+<th>Publisher</th>
+<th>Supports</th>
+<th>Review status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Related guidance</td>
+<td><a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentops06-bp02.html">Evaluate and track ongoing agent performance</a></td>
+<td>AWS</td>
+<td>AWS describes ongoing evaluation across quality and efficiency dimensions, including tool selection and human review.</td>
+<td>Skimmed, 2026-12-06</td>
+</tr>
+<tr>
+<td>Vendor guidance</td>
+<td><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-agents">Evaluate Gen AI agents</a></td>
+<td>Google Cloud</td>
+<td>Final-response and trajectory metrics; the evaluated-agent service is marked Preview</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Vendor guidance</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluate-agent">Evaluate your AI agents</a></td>
+<td>Microsoft Learn</td>
+<td>Agent-targeted evaluation, rubric graders, safety checks, and region-dependent feature availability</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Vendor guidance</td>
+<td><a href="https://developers.openai.com/api/docs/guides/agent-evals">Evaluate agent workflows</a></td>
+<td>OpenAI</td>
+<td>Trace grading for workflow behavior and transition to repeatable datasets and eval runs</td>
+<td>Read, 2026-11-26</td>
+</tr>
+</tbody>
+</table>
+<p>Last reviewed: 2026-11-26 (reviewed).</p>
+</div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/agentic-ai-patterns/patterns/reliability/saga-compensation/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Saga / compensation</span></span></a><a href="/agentic-ai-patterns/patterns/reliability/trajectory-tracing/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Trajectory tracing</span></span></a></div></footer><div class="author-footer" data-astro-cid-jo6i4kqk><p data-astro-cid-jo6i4kqk>Rakesh Vikhar · Principal AI Architect</p><p data-astro-cid-jo6i4kqk>Focused on agentic AI architecture and AI platform engineering.</p></div></div></div></main></div></div></div></div></body></html>

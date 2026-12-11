@@ -1,0 +1,567 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Untrusted-content isolation | Agentic AI Patterns</title><link rel="canonical" href="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/governance/untrusted-content-isolation/"/><link rel="sitemap" href="/agentic-ai-patterns/sitemap-index.xml"/><link rel="shortcut icon" href="/agentic-ai-patterns/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.14"/><meta name="generator" content="Starlight v0.43.2"/><meta property="og:title" content="Untrusted-content isolation"/><meta property="og:type" content="article"/><meta property="og:url" content="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/governance/untrusted-content-isolation/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Separates external content from trusted instructions, carries its provenance through processing, and blocks unsafe influence on sensitive actions."/><meta property="og:site_name" content="Agentic AI Patterns"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Separates external content from trusted instructions, carries its provenance through processing, and blocks unsafe influence on sensitive actions."/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/agentic-ai-patterns/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/agentic-ai-patterns/_astro/common.DpCNqLKh.css"><script type="module" src="/agentic-ai-patterns/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/agentic-ai-patterns/" class="site-title sl-flex" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>Agentic AI Patterns</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/agentic-ai-patterns/_astro/Search.astro_astro_type_script_index_0_lang.Rp0jartH.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="0bvhmwj" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/start/" class="large" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Getting started</span></a></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Patterns</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>governance</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/action-selector/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Action selector</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/agent-and-tool-registry/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent and tool registry</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/authenticated-inter-agent-communication/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Authenticated inter-agent communication</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/code-then-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Code-then-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/context-minimization/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context minimization</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/dual-llm-privileged-and-quarantined/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Dual LLM (privileged and quarantined)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/human-approval-gate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Human approval gate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/kill-switch-behavior-monitoring/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Kill switch and behavior monitoring</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/layered-guardrails/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Layered guardrails</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/least-agency-tool-scoping/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Least-agency tool scoping</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/llm-map-reduce-untrusted-data/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>LLM map-reduce for untrusted data</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/memory-integrity/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Memory integrity</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/per-agent-identity-and-delegation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Per-agent identity and delegation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/plan-then-execute-security-view/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-then-execute (security view)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/policy-gateway-private-tool-gateway/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Policy gateway</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/sandboxed-code-execution/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Sandboxed code execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/tool-risk-rating/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool risk rating</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/trajectory-audit-trail/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory audit trail</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/transparent-reasoning-trust-calibration/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Transparent reasoning for trust calibration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/untrusted-content-isolation/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Untrusted-content isolation</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>orchestration</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/agent-to-agent-delegation-a2a/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent-to-agent delegation (A2A)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/blackboard-shared-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Blackboard / shared memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/event-driven-choreography/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Event-driven choreography</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/group-chat-debate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Group chat / debate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/handoff-decentralized/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Handoff (decentralized)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/hybrid-custom-logic-workflow/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Hybrid / custom-logic workflow</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/orchestrator-workers-coordinator-supervisor/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Orchestrator-workers (coordinator, supervisor)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/parallelization-sectioning-voting/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Parallelization (sectioning and voting)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/prompt-chaining-sequential-pipeline/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt chaining (sequential pipeline)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/routing-dispatcher/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Routing (dispatcher)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/single-agent-with-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Single agent with tools</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/swarm-network/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Swarm / network</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/task-ledger-planner-magentic/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Task-ledger planner (Magentic)</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reasoning</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/agentic-rag/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agentic RAG</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/context-compaction-isolation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context compaction and isolation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/evaluator-optimizer-maker-checker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Evaluator-optimizer (maker-checker)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/knowledge-graph-lesson-store/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Knowledge-graph lesson store</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/plan-and-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-and-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/progressive-tool-context-loading/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Progressive tool and context loading</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/react/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>ReAct</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/reflection-self-critique/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Reflection / self-critique</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/self-consistency-best-of-n/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Self-consistency / best-of-N</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/structured-output-contract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Structured output contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tiered-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tiered memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tool-contract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tree-graph-search-thoughts/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tree / graph search over thoughts</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reliability</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/bulkhead/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Bulkhead</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/checkpoint-durable-execution/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Checkpoint and durable execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/circuit-breaker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Circuit breaker</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/graceful-degradation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Graceful degradation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/idempotent-tool-calls/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Idempotent tool calls</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/inter-step-output-validation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Inter-step output validation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/loop-and-stall-guard/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Loop and stall guard</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-failover/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model failover</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-tiering/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model tiering</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/prompt-context-caching/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt and context caching</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/retry-with-backoff-and-deadlines/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Retry with backoff and deadlines</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/run-budget-envelope/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Run budget envelope</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/saga-compensation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Saga / compensation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-evals/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory evals</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-tracing/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory tracing</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/workflow-tests-mocked-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Workflow tests with mocked tools</span></a></li></ul></details></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></nav></starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>Untrusted-content isolation</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div class="sl-markdown-content"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer</td>
+<td>Governance</td>
+</tr>
+<tr>
+<td>Basis</td>
+<td>Source-described</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>Agent inputs, model contexts, and consequential actions</td>
+</tr>
+<tr>
+<td>Autonomy</td>
+<td>Bounded loop</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Needs first</td>
+<td>Source provenance, isolated processing, and a policy gate before sensitive effects</td>
+</tr>
+<tr>
+<td>Main risk</td>
+<td>A tainted value or false model result can still influence an allowed decision</td>
+</tr>
+<tr>
+<td>Related</td>
+<td>Dual LLM, Context minimization, LLM map-reduce, Code-then-execute</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="overview">Overview</h2><a class="sl-anchor-link" href="#overview"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Overview”</span></a></div>
+<p><strong>In one sentence:</strong> untrusted-content isolation keeps external text separate from trusted instructions and carries its source and trust status through model processing and actions.</p>
+<p><strong>Everyday analogy:</strong> incoming letters stay in a marked tray; actions based on them still need review.</p>
+<p><strong>The problem:</strong> agents read user text, documents, search results, and tool outputs. Attackers can place instructions in that material. Separators do not ensure a model treats it as data. Software must control which contexts receive raw content and whether it can authorize sensitive actions.</p>
+<p><strong>How it works</strong></p>
+<ol>
+<li>The controller identifies and labels each source.</li>
+<li>Isolated processing preserves provenance on derived values.</li>
+<li>A policy gate checks tainted influence before sensitive actions.</li>
+</ol>
+<p><img src="/agentic-ai-patterns/diagrams/untrusted-content-isolation-overview.svg" alt="External content is isolated and labeled before a policy gate permits or blocks consequential actions"></p>
+<p><strong>Use it when</strong></p>
+<ul>
+<li>An agent processes external or user-controlled content.</li>
+<li>Raw content need not enter a privileged model context.</li>
+<li>The runtime can carry provenance to a policy check.</li>
+</ul>
+<p><strong>Skip it when</strong></p>
+<ul>
+<li>The design relies only on prompt wording, delimiters, or a classifier to make the model ignore instructions.</li>
+<li>No component can enforce decisions at the action boundary.</li>
+</ul>
+<p><strong>For agents specifically:</strong> model output derived from hostile content stays tainted even when its format is valid.</p>
+<p><strong>You gain:</strong> fewer direct paths from external instructions to privileged reasoning and tool effects.
+<strong>It costs:</strong> provenance state, policy checks, isolated processing, and reduced flexibility.</p>
+<p><strong>Related:</strong> Dual LLM, Context minimization, LLM map-reduce, Code-then-execute.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="deep-dive">Deep dive</h2><a class="sl-anchor-link" href="#deep-dive"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Deep dive”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="design">Design</h3><a class="sl-anchor-link" href="#design"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Design”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="prerequisites">Prerequisites</h4><a class="sl-anchor-link" href="#prerequisites"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Prerequisites”</span></a></div>
+<ul>
+<li>Source adapters identify origin, principal, and trust level for user, tool, retrieved, and remote-agent content.</li>
+<li>The controller can keep raw untrusted content out of privileged instructions and contexts.</li>
+<li>Derived values preserve provenance and taint; formatting or summarizing does not automatically make content trusted.</li>
+<li>An explicit policy defines which data may influence which model decisions and consequential actions.</li>
+<li>Tool adapters enforce the policy at the point of effect, not only in a prompt.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="problem-and-forces">Problem and forces</h4><a class="sl-anchor-link" href="#problem-and-forces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Problem and forces”</span></a></div>
+<ul>
+<li><strong>Useful evidence vs instruction integrity:</strong> agents need external facts, but source text must not silently become authority over the task.</li>
+<li><strong>Isolation vs reasoning context:</strong> strict separation limits injection paths but can prevent comparisons or synthesis that require shared evidence.</li>
+<li><strong>Provenance vs operational cost:</strong> tracking lineage improves enforcement and audit, but adds state, policy, and runtime work.</li>
+<li><strong>Model flexibility vs deterministic guarantees:</strong> models can extract useful values, but software must control how those values affect protected actions.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="what-is-different-for-agents">What is different for agents</h4><a class="sl-anchor-link" href="#what-is-different-for-agents"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “What is different for agents”</span></a></div>
+<p>Traditional input validation usually checks format or business rules. Agent isolation must also account for the model interpreting natural-language data as instructions and using it to select actions. A model-generated summary remains influenced by its source; only an explicit policy decision may permit a narrowly defined value to cross a trust boundary.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="structure">Structure</h4><a class="sl-anchor-link" href="#structure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Structure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source adapter</td>
+<td>Binds source identity and trust metadata to incoming content</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Context controller</td>
+<td>Routes raw content away from privileged instructions and contexts</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Isolated reader</td>
+<td>Processes required content without privileged tools or identity</td>
+<td>If analysis is needed</td>
+</tr>
+<tr>
+<td>Taint and provenance state</td>
+<td>Tracks origin and transformations of values</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Policy gate</td>
+<td>Checks data influence, identity, and requested effects</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Tool adapter</td>
+<td>Executes only authorized operations after the policy check</td>
+<td>If tools are used</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/agentic-ai-patterns/diagrams/untrusted-content-isolation-structure.svg" alt="Source metadata and isolation keep raw content away from privileged context while policy checks gate tool effects"></p>
+<div class="sl-heading-wrapper level-h4"><h4 id="runtime-flow">Runtime flow</h4><a class="sl-anchor-link" href="#runtime-flow"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Runtime flow”</span></a></div>
+<ol>
+<li>The source adapter identifies the content origin and attaches a trust label before the controller uses it.</li>
+<li>The controller keeps raw untrusted text outside privileged instructions; it sends only the task-relevant content to a separate, restricted context when analysis is required.</li>
+<li>The isolated reader returns a bounded result or opaque reference. Its output remains tainted and is bound to the source by controller-owned state.</li>
+<li>The controller exposes only permitted fields or references to the requesting agent; it does not treat valid formatting as proof of truth.</li>
+<li>Before a consequential action, the policy gate evaluates the exact operation, principal, target, arguments, and tainted inputs against policy.</li>
+<li>The tool adapter executes that same checked request or denies it and records the reason.</li>
+</ol>
+<p><img src="/agentic-ai-patterns/diagrams/untrusted-content-isolation-denial.svg" alt="A policy gate blocks an action when tainted content lacks an allowed path to that operation"></p>
+<div class="sl-heading-wrapper level-h4"><h4 id="enforcement-point">Enforcement point</h4><a class="sl-anchor-link" href="#enforcement-point"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Enforcement point”</span></a></div>
+<p>Source labeling and context routing happen before model processing; taint and policy checks happen before protected actions. Delimiters, spotlighting, and content filters can reduce risk but do not by themselves enforce a control-flow or data-flow boundary.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="policy-ownership">Policy ownership</h4><a class="sl-anchor-link" href="#policy-ownership"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Policy ownership”</span></a></div>
+<p>Application and security owners define source classes, trust labels, allowed transformations, permissible sinks, and actions that require independent approval. Version source mappings and policies with the controller and tool adapters. Changes that promote an external source, remove a taint label, or allow new data flows require review.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="failure-posture-and-friction">Failure posture and friction</h4><a class="sl-anchor-link" href="#failure-posture-and-friction"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Failure posture and friction”</span></a></div>
+<p>Fail closed when source identity, provenance, taint state, policy, or tool authorization is unavailable. Deny the consequential action and report an explicit incomplete result; do not silently relabel unknown data as trusted. False rejection can block legitimate work, while false acceptance can let attacker-controlled content influence an action.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="scope-notes">Scope notes</h4><a class="sl-anchor-link" href="#scope-notes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Scope notes”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Key</th>
+<th>Special considerations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent</td>
+<td>Context and tool access</td>
+<td>Keep privileged instructions and identities separate from raw external content</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>Taint and provenance</td>
+<td>Bind labels, references, and policy versions to the run and its tenant</td>
+</tr>
+<tr>
+<td>Remote agent</td>
+<td>Delegated inputs and results</td>
+<td>Treat remote messages as untrusted unless identity, contract, and provenance are independently verified</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="policy-stack">Policy stack</h4><a class="sl-anchor-link" href="#policy-stack"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Policy stack”</span></a></div>
+<p>Apply source labeling before model processing; isolate content before privileged reasoning; then check authorization, data flow, and approval immediately before a tool effect. Rate limits and sandboxing complement this pattern but do not replace provenance enforcement. If isolation is unavailable, stop the protected action rather than falling back to an unguarded model context.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="implementation">Implementation</h3><a class="sl-anchor-link" href="#implementation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Implementation”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="protocols">Protocols</h4><a class="sl-anchor-link" href="#protocols"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Protocols”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Protocol</th>
+<th>Role in this pattern</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP</td>
+<td>Optional tool interface; does not provide content provenance or model-context isolation</td>
+<td>No</td>
+</tr>
+<tr>
+<td>A2A</td>
+<td>Optional remote-agent interface; delegated content remains untrusted until verified</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Direct API (REST, gRPC, SDK)</td>
+<td>Connects source adapters, model contexts, policy checks, and tools</td>
+<td>As needed</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>Protects content in transit but does not establish its trust label</td>
+<td>As needed</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>Authenticates sources, users, and tool operations</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Contracts</td>
+<td>Defines provenance, taint, permitted output fields, and action policy</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>Records boundaries, decisions, and denied flows without over-retaining raw content</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="infrastructure">Infrastructure</h4><a class="sl-anchor-link" href="#infrastructure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Infrastructure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Why this pattern needs it</th>
+<th>Typical options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent runtime and controller</td>
+<td>Routes content and mediates model/tool boundaries</td>
+<td>Application or workflow runtime</td>
+</tr>
+<tr>
+<td>Isolated model context</td>
+<td>Reads untrusted text without privileged tools or conversation history</td>
+<td>Separate request context or quarantined worker</td>
+</tr>
+<tr>
+<td>Taint and provenance state</td>
+<td>Tracks source and derivation across turns</td>
+<td>Run-scoped state store</td>
+</tr>
+<tr>
+<td>Policy layer</td>
+<td>Enforces permitted data flows and actions</td>
+<td>Deterministic application policy</td>
+</tr>
+<tr>
+<td>Tool adapters</td>
+<td>Re-check authorization immediately before effects</td>
+<td>Narrow per-tool interfaces</td>
+</tr>
+<tr>
+<td>Observability backend</td>
+<td>Supports flow auditing and adversarial evaluation</td>
+<td>Redacted traces and access-controlled audit records</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Placement:</strong> put source labeling and context routing at the input boundary, and keep policy enforcement in the trusted controller immediately before model exposure or tool effects. A classifier, prompt filter, or isolated model is a helper, not the authority that grants tool access.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="state-and-data">State and data</h4><a class="sl-anchor-link" href="#state-and-data"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “State and data”</span></a></div>
+<p>Keep source identity, trust labels, value lineage, opaque references, policy version, and action decisions in run-scoped state. Store raw content only when the task and retention policy require it; otherwise keep references and bounded derived fields. Bind state to tenant and run identifiers, expire it after the approved period, and fail closed if lineage is missing or inconsistent. Durable audit records should retain the minimum evidence needed to reconstruct decisions without copying sensitive source text unnecessarily.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="operations">Operations</h3><a class="sl-anchor-link" href="#operations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Operations”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="failure-modes">Failure modes</h4><a class="sl-anchor-link" href="#failure-modes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Failure modes”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Symptom</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source mislabeled trusted</td>
+<td>External instructions enter privileged context</td>
+<td>Default unknown sources to untrusted and maintain explicit source mappings</td>
+</tr>
+<tr>
+<td>Delimiter-only isolation</td>
+<td>Model follows instructions inside marked content</td>
+<td>Enforce context and action boundaries in software; treat prompt wording as defense in depth</td>
+</tr>
+<tr>
+<td>Taint lost in transformation</td>
+<td>A summary or extraction is treated as trusted</td>
+<td>Propagate labels through every transformation and require explicit policy to declassify</td>
+</tr>
+<tr>
+<td>Isolated reader has privileged tools</td>
+<td>Injected content can cause direct side effects</td>
+<td>Remove tools and identity, then verify endpoint permissions</td>
+</tr>
+<tr>
+<td>Valid result is false or manipulated</td>
+<td>Output schema passes but meaning is attacker-chosen</td>
+<td>Treat output as tainted; use independent evidence or constrain its permitted influence</td>
+</tr>
+<tr>
+<td>Policy gate unavailable</td>
+<td>Data influence or action cannot be checked</td>
+<td>Fail closed and return an explicit blocked or incomplete result</td>
+</tr>
+<tr>
+<td>Tool path bypasses controller</td>
+<td>Action executes without the final check</td>
+<td>Route all side effects through adapters and test alternate paths</td>
+</tr>
+<tr>
+<td>Action changes after policy check</td>
+<td>The tool receives different arguments from those the gate approved</td>
+<td>Bind the decision to an immutable request and dispatch that exact request atomically</td>
+</tr>
+<tr>
+<td>Cross-run or cross-tenant reference</td>
+<td>One principal can access another run’s content</td>
+<td>Bind references to tenant, run, principal, and expiry</td>
+</tr>
+<tr>
+<td>Provenance store unavailable</td>
+<td>Controller cannot establish source or lineage</td>
+<td>Deny protected actions; do not infer trusted status</td>
+</tr>
+<tr>
+<td>Excessive content or retries</td>
+<td>Processing cost or context grows without bound</td>
+<td>Cap input size, fan-out, model calls, and retries</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="trade-offs-and-consequences">Trade-offs and consequences</h4><a class="sl-anchor-link" href="#trade-offs-and-consequences"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Trade-offs and consequences”</span></a></div>
+<p>Author’s assessment, not measured:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latency</td>
+<td>Adds source labeling, isolated processing, and policy checks</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>May add model calls and provenance storage; constrained values can reduce later context</td>
+</tr>
+<tr>
+<td>Reliability</td>
+<td>Isolation narrows attack paths but adds controller and state dependencies</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>High when labels must survive multiple models, tools, and transformations</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Limits untrusted influence on protected operations; false results and permitted data flows remain risks</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gains:</strong> external text has an explicit provenance path and cannot silently become trusted instruction.
+<strong>Liabilities:</strong> isolation can reduce task utility, and policy mistakes or compromised trusted components can defeat it.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="observability-and-evaluation">Observability and evaluation</h4><a class="sl-anchor-link" href="#observability-and-evaluation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Observability and evaluation”</span></a></div>
+<p>Record source and run identifiers, trust labels, context routing, transformations, policy version, denied and allowed flows, tool identity, and action outcomes. Redact or reference raw content rather than copying it into traces. Evaluate benign task utility and adversarial safety with direct and indirect prompt attacks, mislabeled sources, tool-result injection, label-loss transformations, forged remote-agent messages, policy outages, and attempted tool bypasses. Verify effects with deterministic environment checks and review false-positive and false-negative behavior.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="security-and-identity">Security and identity</h3><a class="sl-anchor-link" href="#security-and-identity"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Security and identity”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="threat-model-and-residual-risk">Threat model and residual risk</h4><a class="sl-anchor-link" href="#threat-model-and-residual-risk"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Threat model and residual risk”</span></a></div>
+<p>This pattern addresses untrusted natural-language content redirecting an agent’s goals or influencing a protected operation. OWASP ASI01 (Agent Goal Hijack) is the primary mapping; ASI02 (Tool Misuse and Exploitation) is relevant when tainted outputs affect legitimate tools. It does not prevent an isolated model from returning a false value, a user from making an authorized but harmful request, or a compromised trusted controller from bypassing policy. Apply least privilege, tenant and residency controls, protected audit retention, and independent approval for high-impact actions. A taint label describes provenance; it does not establish truth or confidentiality by itself.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="how-it-differs-from-related-patterns">How it differs from related patterns</h3><a class="sl-anchor-link" href="#how-it-differs-from-related-patterns"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How it differs from related patterns”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Protects against</th>
+<th>Acts on</th>
+<th>Relationship</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Untrusted-content isolation</td>
+<td>External content becoming trusted instruction or unchecked action influence</td>
+<td>Source provenance, model contexts, and action boundaries</td>
+<td>This pattern</td>
+</tr>
+<tr>
+<td>Dual LLM</td>
+<td>Untrusted content reaching a privileged model</td>
+<td>A privileged and a quarantined model role</td>
+<td>Specific two-model implementation; isolation can use other mechanisms</td>
+</tr>
+<tr>
+<td>LLM map-reduce</td>
+<td>One record influencing processing of another</td>
+<td>Per-record contexts and bounded aggregation</td>
+<td>Collection-specific isolation</td>
+</tr>
+<tr>
+<td>Context minimization</td>
+<td>User prompt persisting into later turns</td>
+<td>A particular prompt and later context</td>
+<td>Removes obsolete text; this pattern also covers tool and external sources</td>
+</tr>
+<tr>
+<td>Code-then-execute</td>
+<td>Untrusted data changing unchecked program flow or effects</td>
+<td>Generated program and interpreter</td>
+<td>Can enforce taint-aware program execution</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="variants-and-known-uses">Variants and known uses</h3><a class="sl-anchor-link" href="#variants-and-known-uses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Variants and known uses”</span></a></div>
+<ul>
+<li><strong>Variants:</strong> separate request contexts; source labels with deterministic policy checks; isolated readers with bounded outputs or opaque references; content marking as an additional model-level signal.</li>
+<li><strong>Combines with:</strong> Dual LLM, Context minimization, LLM map-reduce, Code-then-execute, least-agency tool scoping, and human approval.</li>
+<li><strong>Anti-patterns:</strong> assuming role labels or delimiters guarantee model behavior; stripping provenance from summaries; allowing isolated workers to use privileged tools; letting a classifier alone authorize effects; treating structured output as trustworthy.</li>
+<li><strong>Example (generic):</strong> a records assistant retrieves external documents, has a tool-less reader extract a fixed category, stores the result with its source label, and permits only a separate policy check to decide whether that category can affect an action.</li>
+<li><strong>Known uses (candidates to verify before publishing):</strong> Microsoft Fides describes information-flow tracking and policy enforcement for agent planners; Microsoft security guidance discusses isolating untrusted content. These are source examples, not claims that one implementation covers every isolation variant.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="names-and-references">Names and references</h3><a class="sl-anchor-link" href="#names-and-references"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Names and references”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Name used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Costa et al.</td>
+<td>Information-flow control (IFC)</td>
+</tr>
+<tr>
+<td>Microsoft Learn</td>
+<td>Isolate untrusted content</td>
+</tr>
+<tr>
+<td>OWASP GenAI Security Project</td>
+<td>Agent Goal Hijack (threat category)</td>
+</tr>
+<tr>
+<td>This catalog</td>
+<td>Untrusted-content isolation (aliases: Untrusted data isolation)</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Reference</th>
+<th>Publisher</th>
+<th>Supports</th>
+<th>Review status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Paper</td>
+<td><a href="https://arxiv.org/abs/2505.23643">Securing AI Agents with Information-Flow Control</a></td>
+<td>Costa et al., arXiv</td>
+<td>Integrity and confidentiality labels, policy enforcement, and isolated hide/reveal mechanisms</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Vendor guidance</td>
+<td><a href="https://learn.microsoft.com/en-us/security/zero-trust/sfi/defend-indirect-prompt-injection">Defend against indirect prompt injection attacks</a></td>
+<td>Microsoft Learn</td>
+<td>Defense in depth and information-flow isolation for external content</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td><a href="https://genai.owasp.org/agentic-applications-2026/asi01-agent-goal-hijack/">ASI01: Agent Goal Hijack</a></td>
+<td>OWASP GenAI Security Project</td>
+<td>Untrusted content redirecting goals and decision pathways</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td><a href="https://genai.owasp.org/agentic-applications-2026/asi02-tool-misuse-and-exploitation/">ASI02: Tool Misuse and Exploitation</a></td>
+<td>OWASP GenAI Security Project</td>
+<td>Unsafe use of legitimate tools influenced by agent inputs</td>
+<td>Skimmed, 2026-11-26</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td><a href="https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html">LLM Prompt Injection Prevention Cheat Sheet</a></td>
+<td>OWASP Cheat Sheet Series</td>
+<td>Prompt injection through direct and external content and the limits of prompt-only separation</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td><a href="https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html">AI Agent Security Cheat Sheet</a></td>
+<td>OWASP Cheat Sheet Series</td>
+<td>Least privilege, external-data handling, context isolation, and monitoring</td>
+<td>Skimmed, 2026-11-26</td>
+</tr>
+</tbody>
+</table>
+<p>Last reviewed: 2026-11-26 (reviewed).</p>
+</div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/agentic-ai-patterns/patterns/governance/transparent-reasoning-trust-calibration/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Transparent reasoning for trust calibration</span></span></a><a href="/agentic-ai-patterns/patterns/orchestration/agent-to-agent-delegation-a2a/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Agent-to-agent delegation (A2A)</span></span></a></div></footer><div class="author-footer" data-astro-cid-jo6i4kqk><p data-astro-cid-jo6i4kqk>Rakesh Vikhar · Principal AI Architect</p><p data-astro-cid-jo6i4kqk>Focused on agentic AI architecture and AI platform engineering.</p></div></div></div></main></div></div></div></div></body></html>

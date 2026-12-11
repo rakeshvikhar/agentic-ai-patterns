@@ -1,0 +1,625 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Graceful degradation | Agentic AI Patterns</title><link rel="canonical" href="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/reliability/graceful-degradation/"/><link rel="sitemap" href="/agentic-ai-patterns/sitemap-index.xml"/><link rel="shortcut icon" href="/agentic-ai-patterns/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.14"/><meta name="generator" content="Starlight v0.43.2"/><meta property="og:title" content="Graceful degradation"/><meta property="og:type" content="article"/><meta property="og:url" content="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/reliability/graceful-degradation/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Preserves an approved core function during a dependency or capacity failure by returning a clearly limited result instead of pretending the full task succeeded."/><meta property="og:site_name" content="Agentic AI Patterns"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Preserves an approved core function during a dependency or capacity failure by returning a clearly limited result instead of pretending the full task succeeded."/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/agentic-ai-patterns/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/agentic-ai-patterns/_astro/common.DpCNqLKh.css"><script type="module" src="/agentic-ai-patterns/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/agentic-ai-patterns/" class="site-title sl-flex" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>Agentic AI Patterns</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/agentic-ai-patterns/_astro/Search.astro_astro_type_script_index_0_lang.Rp0jartH.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="0bvhmwj" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/start/" class="large" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Getting started</span></a></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Patterns</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>governance</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/action-selector/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Action selector</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/agent-and-tool-registry/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent and tool registry</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/authenticated-inter-agent-communication/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Authenticated inter-agent communication</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/code-then-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Code-then-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/context-minimization/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context minimization</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/dual-llm-privileged-and-quarantined/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Dual LLM (privileged and quarantined)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/human-approval-gate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Human approval gate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/kill-switch-behavior-monitoring/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Kill switch and behavior monitoring</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/layered-guardrails/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Layered guardrails</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/least-agency-tool-scoping/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Least-agency tool scoping</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/llm-map-reduce-untrusted-data/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>LLM map-reduce for untrusted data</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/memory-integrity/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Memory integrity</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/per-agent-identity-and-delegation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Per-agent identity and delegation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/plan-then-execute-security-view/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-then-execute (security view)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/policy-gateway-private-tool-gateway/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Policy gateway</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/sandboxed-code-execution/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Sandboxed code execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/tool-risk-rating/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool risk rating</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/trajectory-audit-trail/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory audit trail</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/transparent-reasoning-trust-calibration/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Transparent reasoning for trust calibration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/untrusted-content-isolation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Untrusted-content isolation</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>orchestration</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/agent-to-agent-delegation-a2a/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent-to-agent delegation (A2A)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/blackboard-shared-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Blackboard / shared memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/event-driven-choreography/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Event-driven choreography</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/group-chat-debate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Group chat / debate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/handoff-decentralized/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Handoff (decentralized)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/hybrid-custom-logic-workflow/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Hybrid / custom-logic workflow</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/orchestrator-workers-coordinator-supervisor/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Orchestrator-workers (coordinator, supervisor)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/parallelization-sectioning-voting/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Parallelization (sectioning and voting)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/prompt-chaining-sequential-pipeline/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt chaining (sequential pipeline)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/routing-dispatcher/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Routing (dispatcher)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/single-agent-with-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Single agent with tools</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/swarm-network/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Swarm / network</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/task-ledger-planner-magentic/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Task-ledger planner (Magentic)</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reasoning</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/agentic-rag/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agentic RAG</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/context-compaction-isolation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context compaction and isolation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/evaluator-optimizer-maker-checker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Evaluator-optimizer (maker-checker)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/knowledge-graph-lesson-store/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Knowledge-graph lesson store</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/plan-and-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-and-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/progressive-tool-context-loading/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Progressive tool and context loading</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/react/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>ReAct</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/reflection-self-critique/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Reflection / self-critique</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/self-consistency-best-of-n/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Self-consistency / best-of-N</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/structured-output-contract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Structured output contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tiered-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tiered memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tool-contract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tree-graph-search-thoughts/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tree / graph search over thoughts</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reliability</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/bulkhead/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Bulkhead</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/checkpoint-durable-execution/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Checkpoint and durable execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/circuit-breaker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Circuit breaker</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/graceful-degradation/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Graceful degradation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/idempotent-tool-calls/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Idempotent tool calls</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/inter-step-output-validation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Inter-step output validation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/loop-and-stall-guard/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Loop and stall guard</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-failover/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model failover</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-tiering/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model tiering</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/prompt-context-caching/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt and context caching</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/retry-with-backoff-and-deadlines/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Retry with backoff and deadlines</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/run-budget-envelope/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Run budget envelope</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/saga-compensation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Saga / compensation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-evals/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory evals</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-tracing/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory tracing</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/workflow-tests-mocked-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Workflow tests with mocked tools</span></a></li></ul></details></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></nav></starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>Graceful degradation</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div class="sl-markdown-content"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer</td>
+<td>Reliability and operations</td>
+</tr>
+<tr>
+<td>Basis</td>
+<td>Classical-adapted (preserving essential behavior under partial failure or overload)</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>Tool, tool server, model endpoint, agent, run, or platform</td>
+</tr>
+<tr>
+<td>Autonomy</td>
+<td>Fixed (runtime policy selects only declared degraded behavior)</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Needs first</td>
+<td>A defined core outcome, optional capabilities, trigger conditions, and user-facing disclosure</td>
+</tr>
+<tr>
+<td>Main risk</td>
+<td>An incomplete or stale answer is presented or used as if it were complete</td>
+</tr>
+<tr>
+<td>Related</td>
+<td>Bulkhead, Circuit breaker, Retry with backoff and deadlines, Model failover, Idempotent tool calls</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="overview">Overview</h2><a class="sl-anchor-link" href="#overview"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Overview”</span></a></div>
+<p><strong>In one sentence:</strong> graceful degradation preserves an approved core function during a failure by returning a clearly limited result instead of pretending the full task succeeded.</p>
+<p><strong>Everyday analogy:</strong> a station keeps basic departures posted when ticket sales fail and marks missing details.</p>
+<p><strong>The problem:</strong> agents depend on several tools, models, and data sources. When an optional one fails, stopping everything wastes useful work; continuing without disclosure can produce stale, incomplete, or unsafe answers.</p>
+<p><strong>How it works</strong></p>
+<ol>
+<li>Define the core result, optional capabilities, and allowed fallbacks.</li>
+<li>Run normally while checking dependencies and limits.</li>
+<li>On a declared trigger, use a safe reduced path and disclose the change.</li>
+</ol>
+<p><img src="/agentic-ai-patterns/diagrams/graceful-degradation-overview.svg" alt="A degradation rule preserves the core function when an optional capability fails and returns a result with its limits disclosed"></p>
+<p><strong>Use it when</strong></p>
+<ul>
+<li>A useful, safe core remains without optional capabilities.</li>
+<li>The runtime can detect failure and select an approved fallback.</li>
+<li>Users and downstream agents can interpret omissions or stale data.</li>
+</ul>
+<p><strong>Skip it when</strong></p>
+<ul>
+<li>The reduced result would be unsafe or misleading.</li>
+<li>A required safety check, authorization, or control is unavailable.</li>
+<li>No useful partial result can be separated from the failed dependency.</li>
+</ul>
+<p><strong>For agents specifically:</strong> runtime policy defines omissions; the model cannot invent a substitute or hide reduced evidence.</p>
+<p><strong>You gain:</strong> some useful work can continue during a partial failure.
+<strong>It costs:</strong> more policy, testing, and clear communication about limitations.</p>
+<p><strong>Related:</strong> Bulkhead, Circuit breaker, Retry with backoff and deadlines, Model failover, Idempotent tool calls.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="deep-dive">Deep dive</h2><a class="sl-anchor-link" href="#deep-dive"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Deep dive”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="design">Design</h3><a class="sl-anchor-link" href="#design"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Design”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="prerequisites">Prerequisites</h4><a class="sl-anchor-link" href="#prerequisites"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Prerequisites”</span></a></div>
+<ul>
+<li>Owners define the essential user outcome and which capabilities are optional for each task class.</li>
+<li>The runtime can detect the conditions that trigger a reduced path, such as a missing dependency, overload, expired data, or exhausted time budget.</li>
+<li>Every reduced path has a tested result contract that identifies omissions, data freshness, and any remaining uncertainty.</li>
+<li>High-impact actions have a separate safe posture; degraded evidence must not bypass policy, authorization, approval, or verification.</li>
+<li>The system can stop, park, or return an unavailable result when no safe useful path remains.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="problem-and-forces">Problem and forces</h4><a class="sl-anchor-link" href="#problem-and-forces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Problem and forces”</span></a></div>
+<ul>
+<li><strong>Useful work vs correctness:</strong> a smaller or stale result can preserve value, but may be wrong for the user’s decision.</li>
+<li><strong>Availability vs transparency:</strong> continuing service helps the user, but hiding what changed can create false confidence.</li>
+<li><strong>Automatic response vs policy ownership:</strong> the runtime needs a fast response, while owners must decide which behavior is safe to reduce.</li>
+<li><strong>Partial completion vs clean failure:</strong> returning completed work can help, but downstream agents may treat it as a complete answer unless limits are explicit.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="what-is-different-for-agents">What is different for agents</h4><a class="sl-anchor-link" href="#what-is-different-for-agents"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “What is different for agents”</span></a></div>
+<p>An agent can turn an omitted tool, stale source, or reduced search into an unsupported conclusion unless the runtime constrains the plan. Return a fixed degraded result with the unavailable capability, data freshness, and allowed next steps. Keep model-generated fallback ideas untrusted until runtime policy approves them. Do not let a model describe a partial result as complete, silently switch to a different source, or execute a higher-impact action using weaker evidence.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="structure">Structure</h4><a class="sl-anchor-link" href="#structure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Structure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent runtime</td>
+<td>Applies the declared policy and communicates the final result</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Core workflow</td>
+<td>Produces the essential result that remains useful in reduced mode</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Optional dependency</td>
+<td>Provides enrichment or a capability that may be unavailable</td>
+<td>If the full path uses one</td>
+</tr>
+<tr>
+<td>Degradation policy</td>
+<td>Maps detected triggers to safe reduced behavior and stop conditions</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Result contract</td>
+<td>Identifies the degraded state, omissions, freshness, and next steps</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>Records mode changes, trigger, duration, and recovery</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/agentic-ai-patterns/diagrams/graceful-degradation-structure.svg" alt="The runtime applies a declared reduced path when an optional dependency fails and returns a result with limitations disclosed"></p>
+<div class="sl-heading-wrapper level-h4"><h4 id="runtime-flow">Runtime flow</h4><a class="sl-anchor-link" href="#runtime-flow"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Runtime flow”</span></a></div>
+<ol>
+<li>Before work starts, bind the run to its essential result, optional capabilities, triggers, permitted reduced paths, and disclosure requirements.</li>
+<li>Execute the normal workflow and monitor dependency outcomes, resource limits, and the task’s remaining time.</li>
+<li>When a declared trigger occurs, apply only its approved reduced behavior; stop or park the task if the remaining path is unsafe or not useful.</li>
+<li>Return the result with a fixed degraded status, the capability or evidence that changed, data freshness where relevant, and any safe next step.</li>
+</ol>
+<div class="sl-heading-wrapper level-h4"><h4 id="state-and-parameter-model">State and parameter model</h4><a class="sl-anchor-link" href="#state-and-parameter-model"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “State and parameter model”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Behavior</th>
+<th>Moves to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Normal</td>
+<td>Run the full approved workflow</td>
+<td>Degraded after a configured trigger; stopped when no safe completion exists</td>
+</tr>
+<tr>
+<td>Degraded</td>
+<td>Apply an approved reduced path and disclose its limits</td>
+<td>Recovering when dependencies meet recovery conditions; stopped if the reduced path is no longer safe</td>
+</tr>
+<tr>
+<td>Recovering</td>
+<td>Restore optional capabilities gradually and validate their results</td>
+<td>Normal after stable recovery; degraded if a dependency fails again</td>
+</tr>
+<tr>
+<td>Stopped</td>
+<td>Do not imply completion; return unavailable or park work under the declared policy</td>
+<td>Terminal</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Essential outcome</td>
+<td>Minimum useful result that must remain valid in reduced mode</td>
+</tr>
+<tr>
+<td>Optional capability</td>
+<td>Enrichment or action that may be omitted, delayed, or replaced by an approved source</td>
+</tr>
+<tr>
+<td>Trigger</td>
+<td>Dependency health, latency, queue age, resource pressure, freshness, or remaining time that enters reduced mode</td>
+</tr>
+<tr>
+<td>Reduced path</td>
+<td>Limited search, cached data, read-only work, deferred action, partial result, or another approved behavior</td>
+</tr>
+<tr>
+<td>Data freshness</td>
+<td>Maximum age and source provenance allowed for cached or delayed information</td>
+</tr>
+<tr>
+<td>Safety boundary</td>
+<td>Actions or claims that must stop rather than continue with weaker evidence</td>
+</tr>
+<tr>
+<td>Degraded duration</td>
+<td>Maximum time or number of steps before re-evaluation or stop</td>
+</tr>
+<tr>
+<td>Recovery condition</td>
+<td>Stability period and validation needed before restoring full behavior</td>
+</tr>
+<tr>
+<td>Disclosure</td>
+<td>Required status, missing capability, uncertainty, and next-step information for the user and agent</td>
+</tr>
+</tbody>
+</table>
+<p>Calibrate triggers and reduced paths against the task’s service objectives and failure costs. Prefer an explicit, limited result over a fallback whose quality is unknown. Use separate entry and recovery conditions to prevent rapid mode flapping. Assign an owner to policy changes and audit overrides.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="degradation-contract">Degradation contract</h4><a class="sl-anchor-link" href="#degradation-contract"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Degradation contract”</span></a></div>
+<p>The result states whether the task completed normally, completed in reduced mode, or stopped. It identifies the missing capability or omitted evidence, the age and source of cached data when used, and whether the caller should retry, wait, ask for a human, or stop. Never return a success-shaped response that hides missing inputs. If a capability is required for safe completion, report unavailable rather than infer the missing fact or continue the action.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="implementation">Implementation</h3><a class="sl-anchor-link" href="#implementation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Implementation”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="protocols">Protocols</h4><a class="sl-anchor-link" href="#protocols"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Protocols”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Protocol</th>
+<th>Role in this pattern</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP</td>
+<td>Carries tool requests whose failure may activate a declared reduced path</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>A2A</td>
+<td>Carries delegated work that can return a partial or unavailable result</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>Direct API (REST, gRPC, SDK)</td>
+<td>Carries dependency requests and their outcome categories</td>
+<td>Yes, one supported interface</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>Supplies timeouts, cancellation, and dependency health signals where available</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>Preserves tenant and caller scope across normal and reduced paths</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Contracts</td>
+<td>Defines core results, omissions, freshness, reduced behavior, and stop conditions</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>Records trigger, mode, affected capability, and recovery</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="infrastructure">Infrastructure</h4><a class="sl-anchor-link" href="#infrastructure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Infrastructure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Why this pattern needs it</th>
+<th>Typical options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Degradation policy</td>
+<td>Selects an approved reduced behavior for each trigger</td>
+<td>Runtime policy, workflow rules, feature flags</td>
+</tr>
+<tr>
+<td>Health and capacity signals</td>
+<td>Detects when normal work cannot continue safely</td>
+<td>Dependency health, latency, resource, and queue measures</td>
+</tr>
+<tr>
+<td>Cached or alternate data</td>
+<td>Supports limited read paths when a source is unavailable</td>
+<td>Bounded local cache, replica, previously validated result</td>
+</tr>
+<tr>
+<td>Bounded queue</td>
+<td>Defers work when immediate completion is unsafe or unavailable</td>
+<td>Durable task store with expiry and tenant limits</td>
+</tr>
+<tr>
+<td>Result validation</td>
+<td>Prevents partial or stale data from appearing complete</td>
+<td>Schema checks, provenance and freshness checks, task-specific evaluation</td>
+</tr>
+<tr>
+<td>Observability backend</td>
+<td>Detects degraded-mode activation and failed recovery</td>
+<td>Per-capability metrics, traces, alerts, audit records</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Placement:</strong> put trigger detection and reduced-path selection in the runtime or workflow layer that understands the user’s essential outcome and safety requirements. A model may suggest alternatives, but it cannot approve them. Enforce data freshness at the source boundary, queue limits at admission, and disclosure in the final response contract. Use a circuit breaker to stop calls to a failing dependency and a bulkhead to contain resource use; neither defines what useful reduced result to return.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="operations">Operations</h3><a class="sl-anchor-link" href="#operations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Operations”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="failure-modes">Failure modes</h4><a class="sl-anchor-link" href="#failure-modes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Failure modes”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Symptom</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Essential outcome is not defined</td>
+<td>Reduced mode removes the task’s actual value</td>
+<td>Define a valid minimum result for each task class before enabling the mode</td>
+</tr>
+<tr>
+<td>Trigger thresholds are miscalibrated</td>
+<td>Requests lose capabilities unnecessarily or the dependency fails before transition</td>
+<td>Calibrate against leading signals and task failure costs; test transition and recovery thresholds</td>
+</tr>
+<tr>
+<td>Stale data is presented as current</td>
+<td>The agent makes a decision from outdated evidence</td>
+<td>Include source and age, enforce freshness limits, and stop when stale data is unsafe</td>
+</tr>
+<tr>
+<td>Partial result looks complete</td>
+<td>User or downstream agent proceeds without noticing omissions</td>
+<td>Require explicit status and omitted-capability disclosure in the result contract</td>
+</tr>
+<tr>
+<td>Model invents a fallback</td>
+<td>The agent silently substitutes a source or action not approved by policy</td>
+<td>Constrain fallback choices in runtime code and validate every tool call</td>
+</tr>
+<tr>
+<td>Degradation policy is unavailable</td>
+<td>The runtime cannot select or enforce the approved reduced path</td>
+<td>Use a fixed safe default or stop; do not let the model create a fallback policy</td>
+</tr>
+<tr>
+<td>Reduced path overloads a shared dependency</td>
+<td>Many requests shift to the same cache or alternate source</td>
+<td>Bound concurrency, capacity, and queues on every reduced path</td>
+</tr>
+<tr>
+<td>Degraded mode lasts indefinitely</td>
+<td>Quality remains reduced after dependencies recover</td>
+<td>Set a maximum duration, alert on prolonged mode, and define recovery ownership</td>
+</tr>
+<tr>
+<td>Recovery returns too quickly</td>
+<td>Repeated failures cause rapid switching between normal and reduced behavior</td>
+<td>Use hysteresis, staged recovery, and validation before restoring full behavior</td>
+</tr>
+<tr>
+<td>Failure is treated as safe for every task</td>
+<td>A high-impact action continues without required evidence or approval</td>
+<td>Define task-specific stop conditions and fail closed for safety-critical requirements</td>
+</tr>
+<tr>
+<td>Reduced path is untested</td>
+<td>The rare fallback fails during an incident</td>
+<td>Exercise it with fault injection, stale data, and realistic load</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="trade-offs-and-consequences">Trade-offs and consequences</h4><a class="sl-anchor-link" href="#trade-offs-and-consequences"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Trade-offs and consequences”</span></a></div>
+<p>Author’s assessment, not measured:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latency</td>
+<td>May preserve a quick partial answer; fallback data or queues can add delay</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Can reduce model calls during overload, but fallback and replanning may add tokens and calls; cache, validation, and operations also cost resources</td>
+</tr>
+<tr>
+<td>Reliability</td>
+<td>Preserves selected core functions while making the loss of optional functions visible</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>Increases because each task needs safe reduced behavior, triggers, and recovery</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Can limit access or switch to read-only behavior, but stale or alternate data introduces new risks</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gains:</strong> an isolated failure need not disable every useful part of a task.
+<strong>Liabilities:</strong> reduced quality, stale data, or missing functionality can be misused if limitations are not visible.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="observability-and-evaluation">Observability and evaluation</h4><a class="sl-anchor-link" href="#observability-and-evaluation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Observability and evaluation”</span></a></div>
+<ul>
+<li>Record trigger, affected dependency, task class, mode transition, omitted capability, data age, and recovery.</li>
+<li>Measure core-task completion, degraded-result rate, stale-data use, partial-result acceptance, time spent degraded, and mode flapping.</li>
+<li>Evaluate whether users and downstream agents recognize the limits and take the permitted next step.</li>
+<li>Test that high-impact actions stop when required evidence, approval, or authorization is unavailable.</li>
+<li>Compare useful and safe task completion with normal operation; availability alone does not establish that the degraded result was correct.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="metrics-and-alerts">Metrics and alerts</h4><a class="sl-anchor-link" href="#metrics-and-alerts"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Metrics and alerts”</span></a></div>
+<p>Track degraded-mode entries and exits by trigger, capability, workload, and tenant; time to enter and recover; remaining core-function success; stale-data use; and results returned with partial status. Page when core flows fail, an unsafe reduced path is selected, degradation exceeds its duration limit, or the system reports full success while required evidence is missing. Alert on rising degraded-mode frequency and rapid state changes.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="fault-testing-and-recovery">Fault testing and recovery</h4><a class="sl-anchor-link" href="#fault-testing-and-recovery"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Fault testing and recovery”</span></a></div>
+<p>Inject optional tool failure, stale or unavailable data, model endpoint exhaustion, overload, timeout, and loss of a required safety check. Verify that safe reduced paths keep the declared core outcome, unsafe tasks stop, and every partial result exposes its limits. Exercise the path at realistic load so caches and alternate dependencies do not become new bottlenecks. For recovery, validate the dependency, restore optional capabilities in stages, reconcile queued work within its expiry, and confirm the system returns to normal without hiding previous degraded results.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="security-and-identity">Security and identity</h3><a class="sl-anchor-link" href="#security-and-identity"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Security and identity”</span></a></div>
+<ul>
+<li>A reduced path may use cached, alternate, or partial data. Preserve provenance, tenant isolation, access controls, and retention rules; do not make stale data available to a wider audience.</li>
+<li>Failure responses and tool outputs are untrusted. Do not let their content choose a fallback or modify policy.</li>
+<li>A model may try to continue with weaker evidence or request a new capability. Enforce stop conditions, tool permissions, and human approval in the runtime rather than in prompt instructions.</li>
+<li>Prefer read-only or lower-privilege behavior when writes, financial actions, or external effects cannot be verified. Do not convert an authorization or safety failure into a degraded success.</li>
+<li>Restrict and audit changes to triggers, fallback rules, cache freshness, and manual overrides.</li>
+<li>Degradation limits some outages but does not remove shared failure domains such as identity, policy, storage, or the controller that selects the reduced path.</li>
+<li>When a fault spreads across runs or delegated agents, treat the propagation as OWASP ASI08: Cascading Failures; contain fan-out, bound retries, and trace the initiating fault.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="how-it-differs-from-related-patterns">How it differs from related patterns</h3><a class="sl-anchor-link" href="#how-it-differs-from-related-patterns"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How it differs from related patterns”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Protects against</th>
+<th>Acts on</th>
+<th>Relationship</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Graceful degradation</td>
+<td>Loss of optional capabilities or quality during partial failure</td>
+<td>Result selection and disclosure</td>
+<td>This pattern</td>
+</tr>
+<tr>
+<td>Model failover</td>
+<td>A primary model endpoint being unable to serve a request</td>
+<td>Selection of an approved alternate model</td>
+<td>May preserve inference, but does not define a reduced task result</td>
+</tr>
+<tr>
+<td>Circuit breaker</td>
+<td>Repeated calls to an unhealthy dependency</td>
+<td>Call admission based on recent failures</td>
+<td>Prevents calls; graceful degradation decides what useful result remains</td>
+</tr>
+<tr>
+<td>Bulkhead</td>
+<td>One workload exhausting capacity needed by others</td>
+<td>Resource and concurrency partitions</td>
+<td>Limits failure spread; does not choose reduced behavior</td>
+</tr>
+<tr>
+<td>Retry with backoff and deadlines</td>
+<td>Short-lived faults that may clear</td>
+<td>Bounded repeated attempts</td>
+<td>May precede degradation; stop when the budget or retry policy says to stop</td>
+</tr>
+<tr>
+<td>Rate limiting</td>
+<td>Excess request volume over a time window</td>
+<td>Request admission</td>
+<td>Can trigger load reduction but does not define the returned result</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="variants-and-known-uses">Variants and known uses</h3><a class="sl-anchor-link" href="#variants-and-known-uses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Variants and known uses”</span></a></div>
+<ul>
+<li><strong>Variants:</strong> partial results; cached or stale reads with a freshness label; read-only mode; reduced search coverage; omission of optional enrichment; bounded deferral or queueing; explicit unavailable response.</li>
+<li><strong>Combines with:</strong> Bulkhead, Circuit breaker, Retry with backoff and deadlines, Model failover, and Idempotent tool calls.</li>
+<li><strong>Anti-patterns:</strong> reporting partial output as complete; silently substituting stale data; letting the model improvise a degraded plan; continuing high-impact actions without required evidence; treating a circuit breaker response as a useful fallback.</li>
+<li><strong>Example (generic):</strong> a research agent normally searches current documents and adds optional background material. When the background source is unavailable, the runtime returns the verified primary findings with a notice that the additional context is missing. If the current source is unavailable or the task requires both sources, it stops rather than presenting old material as current.</li>
+<li><strong>Known uses:</strong> Google Cloud reliability guidance describes reduced service under load, early request shedding, partial errors, and overload testing; Google SRE describes lower-cost or less-complete responses and transparent errors when even reduced work cannot be served; Microsoft Azure Well-Architected recommends a distinct degraded workflow that preserves essential flows and informs users of changes.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="names-and-references">Names and references</h3><a class="sl-anchor-link" href="#names-and-references"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Names and references”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Name used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>This catalog</td>
+<td>Graceful degradation (aliases: Degraded mode, Partial-service mode)</td>
+</tr>
+<tr>
+<td>Google Cloud</td>
+<td>Graceful degradation</td>
+</tr>
+<tr>
+<td>Google SRE</td>
+<td>Degraded responses; load shedding</td>
+</tr>
+<tr>
+<td>Microsoft Azure Well-Architected</td>
+<td>Graceful degradation mode</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Reference</th>
+<th>Publisher</th>
+<th>Supports</th>
+<th>Review status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Related guidance</td>
+<td><a href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentrel04-bp03.html">Implement fallback mechanisms and graceful degradation for collaborative workflows</a></td>
+<td>AWS</td>
+<td>AWS describes ordered fallback options and communicating reduced capability to downstream systems.</td>
+<td>Skimmed, 2026-12-06</td>
+</tr>
+<tr>
+<td>Vendor guidance</td>
+<td><a href="https://docs.cloud.google.com/architecture/framework/reliability/graceful-degradation">Design for graceful degradation</a></td>
+<td>Google Cloud</td>
+<td>Reduced service under load, throttling, early shedding, partial errors, overload testing, and monitoring</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Book</td>
+<td><a href="https://sre.google/sre-book/handling-overload/">Handling Overload</a></td>
+<td>Google SRE</td>
+<td>Reduced-cost or less-complete responses, stale local results, and transparent errors when degraded work is not possible</td>
+<td>Skimmed, 2026-11-26</td>
+</tr>
+<tr>
+<td>Vendor guidance</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/well-architected/reliability/self-preservation">Architecture strategies for self-healing and self-preservation</a></td>
+<td>Microsoft Azure Well-Architected</td>
+<td>A distinct degraded workflow, recovery of essential flows, and disclosure of remaining functionality</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td><a href="https://genai.owasp.org/agentic-applications-2026/asi08-cascading-failures/">ASI08: Cascading Failures</a></td>
+<td>OWASP GenAI Security Project</td>
+<td>Fault propagation across agents and workflows, fan-out signals, and containment controls</td>
+<td>Read, 2026-11-26</td>
+</tr>
+</tbody>
+</table>
+<p>Last reviewed: 2026-11-26 (draft).</p>
+</div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/agentic-ai-patterns/patterns/reliability/circuit-breaker/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Circuit breaker</span></span></a><a href="/agentic-ai-patterns/patterns/reliability/idempotent-tool-calls/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Idempotent tool calls</span></span></a></div></footer><div class="author-footer" data-astro-cid-jo6i4kqk><p data-astro-cid-jo6i4kqk>Rakesh Vikhar · Principal AI Architect</p><p data-astro-cid-jo6i4kqk>Focused on agentic AI architecture and AI platform engineering.</p></div></div></div></main></div></div></div></div></body></html>

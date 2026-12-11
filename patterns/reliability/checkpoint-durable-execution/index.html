@@ -1,0 +1,665 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Checkpoint and durable execution | Agentic AI Patterns</title><link rel="canonical" href="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/reliability/checkpoint-durable-execution/"/><link rel="sitemap" href="/agentic-ai-patterns/sitemap-index.xml"/><link rel="shortcut icon" href="/agentic-ai-patterns/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.14"/><meta name="generator" content="Starlight v0.43.2"/><meta property="og:title" content="Checkpoint and durable execution"/><meta property="og:type" content="article"/><meta property="og:url" content="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/reliability/checkpoint-durable-execution/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Persists workflow progress so a long-running agent task can resume after interruption without blindly replaying completed work."/><meta property="og:site_name" content="Agentic AI Patterns"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Persists workflow progress so a long-running agent task can resume after interruption without blindly replaying completed work."/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/agentic-ai-patterns/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/agentic-ai-patterns/_astro/common.DpCNqLKh.css"><script type="module" src="/agentic-ai-patterns/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/agentic-ai-patterns/" class="site-title sl-flex" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>Agentic AI Patterns</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/agentic-ai-patterns/_astro/Search.astro_astro_type_script_index_0_lang.Rp0jartH.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="0bvhmwj" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/start/" class="large" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Getting started</span></a></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Patterns</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>governance</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/action-selector/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Action selector</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/agent-and-tool-registry/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent and tool registry</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/authenticated-inter-agent-communication/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Authenticated inter-agent communication</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/code-then-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Code-then-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/context-minimization/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context minimization</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/dual-llm-privileged-and-quarantined/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Dual LLM (privileged and quarantined)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/human-approval-gate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Human approval gate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/kill-switch-behavior-monitoring/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Kill switch and behavior monitoring</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/layered-guardrails/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Layered guardrails</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/least-agency-tool-scoping/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Least-agency tool scoping</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/llm-map-reduce-untrusted-data/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>LLM map-reduce for untrusted data</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/memory-integrity/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Memory integrity</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/per-agent-identity-and-delegation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Per-agent identity and delegation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/plan-then-execute-security-view/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-then-execute (security view)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/policy-gateway-private-tool-gateway/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Policy gateway</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/sandboxed-code-execution/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Sandboxed code execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/tool-risk-rating/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool risk rating</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/trajectory-audit-trail/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory audit trail</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/transparent-reasoning-trust-calibration/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Transparent reasoning for trust calibration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/untrusted-content-isolation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Untrusted-content isolation</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>orchestration</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/agent-to-agent-delegation-a2a/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent-to-agent delegation (A2A)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/blackboard-shared-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Blackboard / shared memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/event-driven-choreography/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Event-driven choreography</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/group-chat-debate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Group chat / debate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/handoff-decentralized/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Handoff (decentralized)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/hybrid-custom-logic-workflow/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Hybrid / custom-logic workflow</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/orchestrator-workers-coordinator-supervisor/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Orchestrator-workers (coordinator, supervisor)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/parallelization-sectioning-voting/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Parallelization (sectioning and voting)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/prompt-chaining-sequential-pipeline/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt chaining (sequential pipeline)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/routing-dispatcher/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Routing (dispatcher)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/single-agent-with-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Single agent with tools</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/swarm-network/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Swarm / network</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/task-ledger-planner-magentic/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Task-ledger planner (Magentic)</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reasoning</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/agentic-rag/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agentic RAG</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/context-compaction-isolation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context compaction and isolation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/evaluator-optimizer-maker-checker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Evaluator-optimizer (maker-checker)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/knowledge-graph-lesson-store/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Knowledge-graph lesson store</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/plan-and-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-and-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/progressive-tool-context-loading/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Progressive tool and context loading</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/react/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>ReAct</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/reflection-self-critique/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Reflection / self-critique</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/self-consistency-best-of-n/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Self-consistency / best-of-N</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/structured-output-contract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Structured output contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tiered-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tiered memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tool-contract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tree-graph-search-thoughts/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tree / graph search over thoughts</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reliability</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/bulkhead/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Bulkhead</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/checkpoint-durable-execution/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Checkpoint and durable execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/circuit-breaker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Circuit breaker</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/graceful-degradation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Graceful degradation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/idempotent-tool-calls/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Idempotent tool calls</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/inter-step-output-validation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Inter-step output validation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/loop-and-stall-guard/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Loop and stall guard</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-failover/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model failover</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-tiering/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model tiering</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/prompt-context-caching/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt and context caching</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/retry-with-backoff-and-deadlines/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Retry with backoff and deadlines</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/run-budget-envelope/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Run budget envelope</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/saga-compensation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Saga / compensation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-evals/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory evals</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-tracing/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory tracing</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/workflow-tests-mocked-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Workflow tests with mocked tools</span></a></li></ul></details></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></nav></starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>Checkpoint and durable execution</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div class="sl-markdown-content"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer</td>
+<td>Reliability and operations</td>
+</tr>
+<tr>
+<td>Basis</td>
+<td>Classical-adapted (checkpoint and rollback recovery applied to long-running agent workflows)</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>Tool, tool server, agent, run, or platform</td>
+</tr>
+<tr>
+<td>Autonomy</td>
+<td>Fixed (the runtime decides when to persist and how to resume)</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Needs first</td>
+<td>Stable run and step identities, a durable state store, versioned state contracts, and a recovery policy</td>
+</tr>
+<tr>
+<td>Main risk</td>
+<td>A checkpoint is mistaken for proof that an external side effect did or did not happen</td>
+</tr>
+<tr>
+<td>Related</td>
+<td>Idempotent tool calls, Saga / compensation, Retry with backoff and deadlines, Human approval gate, Run budget envelope</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="overview">Overview</h2><a class="sl-anchor-link" href="#overview"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Overview”</span></a></div>
+<p><strong>In one sentence:</strong> checkpointing saves meaningful workflow progress so a long-running task can continue after a process or dependency fails.</p>
+<p><strong>Everyday analogy:</strong> a delivery company records completed stops and remaining parcels so a replacement driver can continue without guessing.</p>
+<p><strong>The problem:</strong> long-running agents may pause or lose a worker mid-call. Restarting repeats completed work; conversation history may be truncated or disagree with a tool that already changed external state.</p>
+<p><strong>How it works</strong></p>
+<ol>
+<li>Assign a durable run identity and record the workflow version and recovery policy.</li>
+<li>Save validated state at safe boundaries, including completed step results and references to external effects.</li>
+<li>After interruption, restore the latest valid checkpoint, reconcile uncertain effects, and continue or report an explicit status.</li>
+</ol>
+<p><img src="/agentic-ai-patterns/diagrams/checkpoint-durable-execution-overview.svg" alt="A workflow saves progress and restores a checkpoint to continue after interruption"></p>
+<p><strong>Use it when</strong></p>
+<ul>
+<li>A task outlives one process, request, or model turn.</li>
+<li>The workflow can pause, wait for a person, or recover from worker loss.</li>
+<li>Repeating completed actions is costly or unsafe.</li>
+</ul>
+<p><strong>Skip it when</strong></p>
+<ul>
+<li>The whole task is short, stateless, and safe to restart.</li>
+<li>The required state cannot be persisted or reconstructed lawfully.</li>
+</ul>
+<p><strong>For agents specifically:</strong> persist the approved plan, validated results, and action identities; conversation history is not the recovery record.</p>
+<p><strong>You gain:</strong> a long-running task can resume from known progress.
+<strong>It costs:</strong> durable storage, versioning, write latency, retention, and recovery logic for uncertain side effects.</p>
+<p><strong>Related:</strong> Idempotent tool calls, Saga / compensation, Retry with backoff and deadlines, Human approval gate, Run budget envelope.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="deep-dive">Deep dive</h2><a class="sl-anchor-link" href="#deep-dive"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Deep dive”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="design">Design</h3><a class="sl-anchor-link" href="#design"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Design”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="prerequisites">Prerequisites</h4><a class="sl-anchor-link" href="#prerequisites"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Prerequisites”</span></a></div>
+<ul>
+<li>Give each run and logical step a stable identity that survives worker replacement and model retries.</li>
+<li>Define a versioned state schema, checkpoint boundaries, and which state is required to resume.</li>
+<li>Store checkpoints durably outside worker memory and outside the model’s mutable conversation context.</li>
+<li>Define how to handle an effect that may have committed when its result was not checkpointed.</li>
+<li>Specify workflow-code and prompt compatibility rules for resuming an older run after deployment.</li>
+<li>Establish retention, privacy, access-control, and deletion rules for saved state and execution history.</li>
+<li>Decide which failures are retried, paused for intervention, resumed from a checkpoint, or terminated.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="problem-and-forces">Problem and forces</h4><a class="sl-anchor-link" href="#problem-and-forces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Problem and forces”</span></a></div>
+<ul>
+<li><strong>Recovery point vs write cost:</strong> frequent checkpoints reduce repeated work but add storage traffic and can increase latency.</li>
+<li><strong>Saved state vs current reality:</strong> a checkpoint records what the workflow knew at a point in time; an external service may have changed afterward.</li>
+<li><strong>Replay vs side effects:</strong> re-executing deterministic workflow logic can rebuild state, but an external action must not be blindly repeated.</li>
+<li><strong>Compatibility vs progress:</strong> a newer workflow version may interpret an old checkpoint differently.</li>
+<li><strong>Durable history vs data minimization:</strong> more history can help diagnosis and recovery but increases sensitive-data exposure and retention obligations.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="what-is-different-for-agents">What is different for agents</h4><a class="sl-anchor-link" href="#what-is-different-for-agents"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “What is different for agents”</span></a></div>
+<p>An agent’s plan and tool choices can change between model calls, and a provider may not expose all conversation state for export or replay. The runtime must checkpoint an application-owned representation: task intent, approved plan version, completed steps, validated tool results or protected references, pending approvals, and stable operation identities. Re-run model reasoning only when policy allows it; do not replay a state-changing tool call merely because its result is absent from the checkpoint. Bind resumed actions to the original caller and approval scope, and reject state that no longer matches the workflow or policy version.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="structure">Structure</h4><a class="sl-anchor-link" href="#structure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Structure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent runtime</td>
+<td>Validates model proposals, preserves run identity, and applies resume policy</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Workflow executor</td>
+<td>Runs steps and chooses safe checkpoint boundaries</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Checkpoint store</td>
+<td>Persists versioned state, history, and step status across worker loss</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Tool or participant</td>
+<td>Performs an external effect and exposes status or idempotency where available</td>
+<td>When the workflow has external effects</td>
+</tr>
+<tr>
+<td>Recovery controller</td>
+<td>Loads state, reconciles uncertain work, and schedules continuation</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>Correlates run, checkpoint, step, resume, and recovery outcomes</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/agentic-ai-patterns/diagrams/checkpoint-durable-execution-structure.svg" alt="The runtime executes workflow steps and exchanges checkpoint state with durable storage"></p>
+<div class="sl-heading-wrapper level-h4"><h4 id="runtime-flow">Runtime flow</h4><a class="sl-anchor-link" href="#runtime-flow"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Runtime flow”</span></a></div>
+<ol>
+<li>Accept a task, bind it to the caller, assign a stable run identity, and pin the workflow and policy versions.</li>
+<li>Before a state-changing call, durably record its stable step identity and recovery metadata; dispatch the action under that identity.</li>
+<li>Validate the response and record it with any participant result reference; do not mark a step complete based only on model text.</li>
+<li>Persist a versioned checkpoint at each declared safe boundary; after interruption, restore the latest valid snapshot.</li>
+<li>Reconcile any action whose commit status is unknown before replay.</li>
+<li>Continue within the original limits or return a structured status that names the last confirmed step and unresolved work.</li>
+</ol>
+<p><img src="/agentic-ai-patterns/diagrams/checkpoint-durable-execution-failure.svg" alt="After a tool reply is lost, the runtime restores a checkpoint, reconciles the action, and reports a known recovery status"></p>
+<div class="sl-heading-wrapper level-h4"><h4 id="state-and-parameter-model">State and parameter model</h4><a class="sl-anchor-link" href="#state-and-parameter-model"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “State and parameter model”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Behavior</th>
+<th>Moves to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New</td>
+<td>Run identity and initial policy are validated</td>
+<td>Running after initial state is persisted</td>
+</tr>
+<tr>
+<td>Running</td>
+<td>Execute bounded steps and checkpoint progress</td>
+<td>Checkpointing at a safe boundary; waiting or recovering on interruption</td>
+</tr>
+<tr>
+<td>Checkpointing</td>
+<td>Validate and durably commit the versioned state snapshot</td>
+<td>Running after commit; paused if persistence fails</td>
+</tr>
+<tr>
+<td>Waiting</td>
+<td>Preserve state while awaiting an event, approval, timer, or dependency</td>
+<td>Running when the required event arrives</td>
+</tr>
+<tr>
+<td>Recovering</td>
+<td>Load a compatible checkpoint and reconcile incomplete or uncertain effects</td>
+<td>Running, waiting, or failed with explicit status</td>
+</tr>
+<tr>
+<td>Paused</td>
+<td>Stop new work while storage, policy, or an external dependency is unavailable</td>
+<td>Recovering after the cause is resolved</td>
+</tr>
+<tr>
+<td>Completed</td>
+<td>All required steps reached their declared terminal state</td>
+<td>Terminal</td>
+</tr>
+<tr>
+<td>Failed or expired</td>
+<td>Policy or retention prevents automatic continuation</td>
+<td>Terminal or a new run after an explicit recovery decision</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run identity</td>
+<td>Correlates workflow state, tools, approvals, and telemetry across process restarts</td>
+</tr>
+<tr>
+<td>Checkpoint boundary</td>
+<td>Determines which step transitions must be durable before later work begins</td>
+</tr>
+<tr>
+<td>State schema version</td>
+<td>Defines the shape and meaning of persisted state</td>
+</tr>
+<tr>
+<td>Workflow version</td>
+<td>Determines which execution logic may safely interpret the checkpoint</td>
+</tr>
+<tr>
+<td>Checkpoint frequency</td>
+<td>Balances recovery-point loss, write load, and latency</td>
+</tr>
+<tr>
+<td>Snapshot size</td>
+<td>Limits state-store costs and reduces unnecessary sensitive-data retention</td>
+</tr>
+<tr>
+<td>Retry and run deadline</td>
+<td>Bounds automatic recovery and resumed work</td>
+</tr>
+<tr>
+<td>Retention horizon</td>
+<td>Covers maximum wait, retry, approval, and recovery periods while meeting deletion rules</td>
+</tr>
+<tr>
+<td>Effect reconciliation</td>
+<td>Defines how to query, deduplicate, or escalate an action with an unknown outcome</td>
+</tr>
+<tr>
+<td>Resume authorization</td>
+<td>Determines how caller identity and approvals are rechecked after a pause</td>
+</tr>
+</tbody>
+</table>
+<p>Checkpoint only the minimal validated state needed to continue. Store large or sensitive payloads by protected reference where possible, and rehydrate only what the next step needs. If a durable write fails, do not advance to a step whose safety depends on that write. Pin schema and workflow versions; use an explicit migration or compatibility route rather than guessing how an old snapshot should be interpreted. For external effects, preserve operation identities and reconcile against the participant before retrying.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="degradation-contract">Degradation contract</h4><a class="sl-anchor-link" href="#degradation-contract"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Degradation contract”</span></a></div>
+<p>Return the run identity, checkpoint and workflow versions, last confirmed step, resume eligibility, and each unresolved action as completed, pending, or unknown. If the checkpoint store is unavailable or the state is incompatible, pause new side effects and report that recovery is blocked; do not silently restart from the beginning. An unknown tool outcome requires reconciliation or human intervention, not an inferred failure. Expose only the state the agent needs to continue within the original policy.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="implementation">Implementation</h3><a class="sl-anchor-link" href="#implementation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Implementation”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="protocols">Protocols</h4><a class="sl-anchor-link" href="#protocols"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Protocols”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Protocol</th>
+<th>Role in this pattern</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP</td>
+<td>Carries tool calls when a participant uses MCP and supports stable operation identity or status queries</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>A2A</td>
+<td>Carries delegated steps when a remote agent is a workflow participant</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>Direct API (REST, gRPC, SDK)</td>
+<td>Invokes steps and reads status from participants</td>
+<td>Yes, one supported interface</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>Carries deadlines, cancellation, and resume signals; a timeout alone does not establish whether an effect committed</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>State store</td>
+<td>Persists checkpoints and execution history</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>Binds saved state and resumed actions to the original caller, tenant, and approved scope</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Contracts</td>
+<td>Defines schema versions, checkpoint semantics, step identity, and resume outcomes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>Correlates checkpoint writes, restores, replay, and reconciliation</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="infrastructure">Infrastructure</h4><a class="sl-anchor-link" href="#infrastructure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Infrastructure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Why this pattern needs it</th>
+<th>Typical options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Durable state store</td>
+<td>Keeps checkpoints available after worker or process loss</td>
+<td>Transactional database, workflow history store, durable object store</td>
+</tr>
+<tr>
+<td>Workflow executor</td>
+<td>Schedules and resumes long-running work</td>
+<td>Durable workflow engine, application-owned controller</td>
+</tr>
+<tr>
+<td>Version and schema registry</td>
+<td>Prevents incompatible code from misreading saved state</td>
+<td>Versioned workflow definitions, explicit migration handlers</td>
+</tr>
+<tr>
+<td>Idempotency and reconciliation</td>
+<td>Prevents unsafe repeated effects after ambiguous recovery</td>
+<td>Stable operation identity, participant status query, compensation policy</td>
+</tr>
+<tr>
+<td>Event or timer delivery</td>
+<td>Wakes a suspended workflow without polling continuously</td>
+<td>Durable queue, event subscription, persisted timer</td>
+</tr>
+<tr>
+<td>Observability backend</td>
+<td>Detects stuck, expired, or repeatedly recovering runs</td>
+<td>Run traces, checkpoint-age metrics, recovery alerts</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Placement:</strong> keep checkpoints in a durable, access-controlled runtime store, not in model context or a worker’s local memory. The runtime owns checkpoint timing and resume decisions; tools own the truth about their side effects. Keep checkpoint writes and workflow progress consistent, and use an outbox or equivalent when a state transition must schedule external work. A checkpoint store outage should pause unsafe work rather than silently disable durability.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="state-and-data">State and data</h4><a class="sl-anchor-link" href="#state-and-data"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “State and data”</span></a></div>
+<p>Persist the run and step identities, validated task state, workflow and schema versions, status of each completed or in-flight step, operation identity for each external effect, approval references, retry count, deadline, and a protected reference to required outputs. Preserve enough history to explain why the runtime resumed, but do not store hidden reasoning or entire prompts by default. Encrypt sensitive state, enforce tenant and caller isolation, audit reads and changes, and apply retention and deletion consistently to snapshots and event history. Treat checkpoint records as untrusted input during recovery: validate schema, integrity, authorization scope, and version before using them.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="operations">Operations</h3><a class="sl-anchor-link" href="#operations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Operations”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="failure-modes">Failure modes</h4><a class="sl-anchor-link" href="#failure-modes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Failure modes”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Symptom</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Worker stops between steps</td>
+<td>The task disappears or restarts from the beginning</td>
+<td>Persist a stable run identity and checkpoint before work is acknowledged</td>
+</tr>
+<tr>
+<td>Side effect commits but its result is not saved</td>
+<td>Resume repeats an action that may already have happened</td>
+<td>Reconcile by operation identity or participant state; use idempotency or saga compensation</td>
+</tr>
+<tr>
+<td>Checkpoint store is unavailable</td>
+<td>The workflow cannot safely record or restore progress</td>
+<td>Pause new side effects, surface blocked status, and resume after storage health is restored</td>
+</tr>
+<tr>
+<td>Snapshot is corrupt or incompatible</td>
+<td>The runtime misreads state or fails during replay</td>
+<td>Validate integrity and schema; quarantine invalid state and use a documented migration or manual recovery</td>
+</tr>
+<tr>
+<td>New code replays old state differently</td>
+<td>Duplicate calls, skipped work, or non-deterministic execution</td>
+<td>Pin workflow versions and use explicit compatibility or migration rules</td>
+</tr>
+<tr>
+<td>Resume uses stale authorization</td>
+<td>A delayed action executes with permission that has since changed</td>
+<td>Reauthorize each resumed action and require fresh approval when policy demands it</td>
+</tr>
+<tr>
+<td>Checkpoint is too frequent</td>
+<td>Latency, storage load, or retention cost rises</td>
+<td>Measure write cost and select boundaries around meaningful state transitions</td>
+</tr>
+<tr>
+<td>Checkpoint is too sparse</td>
+<td>More completed work must be reconstructed and more effects become ambiguous</td>
+<td>Checkpoint before suspension, after high-cost steps, and before advancing past critical side effects</td>
+</tr>
+<tr>
+<td>Conversation history is treated as durable state</td>
+<td>Truncation or model changes alter the perceived task progress</td>
+<td>Store validated application state independently and rebuild only the needed model context</td>
+</tr>
+<tr>
+<td>Expired state is resumed</td>
+<td>The workflow acts on stale business facts or old approval</td>
+<td>Enforce run expiry, refresh domain state, and require a new authorization decision</td>
+</tr>
+<tr>
+<td>Duplicate workers resume the same run</td>
+<td>Concurrent actions or inconsistent checkpoints occur</td>
+<td>Use leases or compare-and-set claims and make step execution idempotent</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="trade-offs-and-consequences">Trade-offs and consequences</h4><a class="sl-anchor-link" href="#trade-offs-and-consequences"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Trade-offs and consequences”</span></a></div>
+<p>Author’s assessment, not measured:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latency</td>
+<td>Checkpoint writes add work at chosen boundaries; asynchronous persistence can widen the recovery gap</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Durable history and retained snapshots consume storage; large state can also increase model-context and token costs on resume</td>
+</tr>
+<tr>
+<td>Reliability</td>
+<td>Recovers process progress but depends on storage availability and safe handling of external effects</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>Requires stable identity, versioning, state migration, retention, and recovery rules</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Enables controlled resume but creates a durable store of task and action metadata</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gains:</strong> a worker failure or long pause need not erase all completed workflow progress.
+<strong>Liabilities:</strong> checkpointing does not make external effects atomic or guarantee exactly-once execution.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="observability-and-evaluation">Observability and evaluation</h4><a class="sl-anchor-link" href="#observability-and-evaluation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Observability and evaluation”</span></a></div>
+<ul>
+<li>Trace run identity, workflow version, checkpoint version, step identity, checkpoint latency, restore source, replay count, and reconciliation status.</li>
+<li>Measure active and paused run age, checkpoint write failures, restore failures, state incompatibility, steps replayed, unknown effects, and recovery completion time.</li>
+<li>Alert on a growing population of runs without a recent checkpoint, repeated resumes, incompatible state, or an unknown high-impact effect.</li>
+<li>Test worker loss before and after checkpoint commit, tool response loss after effect, duplicate resume, state-store outage, schema deployment, and expired approval.</li>
+<li>Confirm each resumed action is either proven complete, safely deduplicated, or explicitly blocked for reconciliation.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="metrics-and-alerts">Metrics and alerts</h4><a class="sl-anchor-link" href="#metrics-and-alerts"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Metrics and alerts”</span></a></div>
+<p>Track checkpoint writes and latency, failed commits, restores by version, recovery age, replayed steps, duplicate-resume conflicts, state migration failures, unknown external effects, and expired runs. Page when a high-impact run cannot be recovered, state integrity fails, or the system advances despite a failed checkpoint. Alert before retention settings make an active or legally held run unrecoverable.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="fault-testing-and-recovery">Fault testing and recovery</h4><a class="sl-anchor-link" href="#fault-testing-and-recovery"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Fault testing and recovery”</span></a></div>
+<p>Terminate a worker before and after a checkpoint, fail the store during a write, lose a tool response after the effect commits, resume the same run twice, deploy incompatible workflow code, and change authorization while the workflow is paused. Verify that only confirmed checkpoint state is restored, uncertain effects are reconciled, and no new side effect runs while required state is unavailable. For recovery, restore or migrate valid state, reconcile participant effects, reauthorize pending actions, and resume under the original limits; otherwise report a blocked or expired run and require an explicit new decision.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="security-and-identity">Security and identity</h3><a class="sl-anchor-link" href="#security-and-identity"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Security and identity”</span></a></div>
+<ul>
+<li>Bind each checkpoint to a tenant, authenticated principal, run, workflow version, and approved purpose; do not let a model-supplied run ID select another user’s state.</li>
+<li>Validate checkpoint integrity, schema, and authorization before replay. A corrupted or attacker-modified snapshot can direct future tool calls.</li>
+<li>Recheck caller authority and approval when a delayed action resumes; saved permission is not a permanent grant.</li>
+<li>Minimize prompts and sensitive outputs in durable state, encrypt retained data, restrict administrative access, and audit reads, migrations, restores, and deletes.</li>
+<li>Keep secrets in a managed secret store and re-resolve them under current policy rather than copying credentials into checkpoints.</li>
+<li>Treat retrieved participant results and state references as untrusted; validate them before placing them into model context or using them to authorize an action.</li>
+<li>Retention and deletion must cover event histories, snapshots, backups, and derived traces, not just the latest checkpoint.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="how-it-differs-from-related-patterns">How it differs from related patterns</h3><a class="sl-anchor-link" href="#how-it-differs-from-related-patterns"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How it differs from related patterns”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Protects against</th>
+<th>Acts on</th>
+<th>Relationship</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Checkpoint and durable execution</td>
+<td>Process loss or long pauses during a workflow</td>
+<td>Persisted progress and safe resumption</td>
+<td>This pattern</td>
+</tr>
+<tr>
+<td>Idempotent tool calls</td>
+<td>Duplicate effects from a repeated logical action</td>
+<td>Receiver-side operation identity and result</td>
+<td>Protects individual effects that may be retried after resume</td>
+</tr>
+<tr>
+<td>Saga / compensation</td>
+<td>Partial completion across independent business effects</td>
+<td>Forward actions and corrective actions</td>
+<td>Defines business recovery; checkpointing preserves its progress</td>
+</tr>
+<tr>
+<td>Retry with backoff and deadlines</td>
+<td>Transient failure of one operation</td>
+<td>Repeated attempt timing and limits</td>
+<td>Retries a step; checkpointing preserves workflow progress around it</td>
+</tr>
+<tr>
+<td>Event sourcing</td>
+<td>Reconstructing state from an ordered event log</td>
+<td>All recorded state transitions</td>
+<td>Can implement workflow history but is not required by checkpointing</td>
+</tr>
+<tr>
+<td>Conversation memory</td>
+<td>Carrying selected context between turns</td>
+<td>Facts or messages needed for later reasoning</td>
+<td>Does not replace an authoritative workflow checkpoint</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="variants-and-known-uses">Variants and known uses</h3><a class="sl-anchor-link" href="#variants-and-known-uses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Variants and known uses”</span></a></div>
+<ul>
+<li><strong>Variants:</strong> full snapshot at each boundary; incremental checkpoint with an event history; coordinated checkpoint across parallel branches; durable workflow replay from recorded events; human-paused checkpoint with explicit resume input.</li>
+<li><strong>Combines with:</strong> Idempotent tool calls, Saga / compensation, Retry with backoff and deadlines, Human approval gate, and Run budget envelope.</li>
+<li><strong>Anti-patterns:</strong> treating model context as the only state; replaying all tools after a restart; claiming exactly-once effects from a checkpoint alone; restoring state without checking its version or tenant; retaining full prompts indefinitely; continuing work after a required checkpoint fails.</li>
+<li><strong>Example (generic):</strong> an agent prepares a multi-day insurance claim. It saves the verified documents, completed checks, pending approvals, and operation identity for each request. When a worker is replaced, the runtime restores the last checkpoint, queries any request whose reply was lost, and continues only after confirming whether that request took effect.</li>
+<li><strong>Known uses:</strong> Temporal describes event-history replay and resuming workflow state after worker failure; LangGraph documents thread-scoped checkpoints, human interruption, and recovery from failed graph steps; Microsoft Durable Task documents event-sourced orchestration history, automatic checkpointing, and deterministic replay.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="names-and-references">Names and references</h3><a class="sl-anchor-link" href="#names-and-references"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Names and references”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Name used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>This catalog</td>
+<td>Checkpoint and durable execution (aliases: Checkpointing, Durable execution)</td>
+</tr>
+<tr>
+<td>Elnozahy et al.</td>
+<td>Rollback-recovery and checkpoint-based recovery</td>
+</tr>
+<tr>
+<td>Temporal</td>
+<td>Durable Execution</td>
+</tr>
+<tr>
+<td>LangGraph</td>
+<td>Checkpointers</td>
+</tr>
+<tr>
+<td>Microsoft Durable Task</td>
+<td>Durable orchestrations</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Reference</th>
+<th>Publisher</th>
+<th>Supports</th>
+<th>Review status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Related guidance</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/durable-task/sdks/durable-agents-patterns">Agentic application patterns</a></td>
+<td>Microsoft</td>
+<td>Microsoft describes checkpointed agent workflows that resume after a process interruption.</td>
+<td>Skimmed, 2026-12-06</td>
+</tr>
+<tr>
+<td>Classical survey</td>
+<td><a href="https://doi.org/10.1145/568522.568525">A survey of rollback-recovery protocols in message-passing systems</a></td>
+<td>Elnozahy et al., ACM Computing Surveys</td>
+<td>Checkpoint-based recovery, event logging, and recovery trade-offs</td>
+<td>Skimmed (abstract), 2026-11-26</td>
+</tr>
+<tr>
+<td>Workflow documentation</td>
+<td><a href="https://docs.temporal.io/durable-execution">What is Durable Execution?</a></td>
+<td>Temporal</td>
+<td>Event-history replay, worker recovery, retry boundaries, and permanent versus transient failures</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Agent framework documentation</td>
+<td><a href="https://docs.langchain.com/oss/python/langgraph/checkpointers">Checkpointers</a></td>
+<td>LangGraph</td>
+<td>Thread-scoped state, super-step checkpoints, human interruption, and recovery behavior</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Workflow documentation</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-orchestrations">Durable Orchestrations Overview</a></td>
+<td>Microsoft Learn</td>
+<td>Event-sourced state, checkpointing, deterministic replay, and external-effect caveats</td>
+<td>Read, 2026-11-26</td>
+</tr>
+</tbody>
+</table>
+<p>Last reviewed: 2026-11-26 (draft).</p>
+</div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/agentic-ai-patterns/patterns/reliability/bulkhead/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Bulkhead</span></span></a><a href="/agentic-ai-patterns/patterns/reliability/circuit-breaker/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Circuit breaker</span></span></a></div></footer><div class="author-footer" data-astro-cid-jo6i4kqk><p data-astro-cid-jo6i4kqk>Rakesh Vikhar · Principal AI Architect</p><p data-astro-cid-jo6i4kqk>Focused on agentic AI architecture and AI platform engineering.</p></div></div></div></main></div></div></div></div></body></html>

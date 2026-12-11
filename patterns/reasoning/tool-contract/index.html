@@ -1,0 +1,737 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Tool contract | Agentic AI Patterns</title><link rel="canonical" href="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/reasoning/tool-contract/"/><link rel="sitemap" href="/agentic-ai-patterns/sitemap-index.xml"/><link rel="shortcut icon" href="/agentic-ai-patterns/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.14"/><meta name="generator" content="Starlight v0.43.2"/><meta property="og:title" content="Tool contract"/><meta property="og:type" content="article"/><meta property="og:url" content="https://rakeshvikhar.github.io/agentic-ai-patterns/patterns/reasoning/tool-contract/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Defines how an agent may use a tool, what inputs it accepts, what outcomes it returns, and which effects require runtime enforcement."/><meta property="og:site_name" content="Agentic AI Patterns"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Defines how an agent may use a tool, what inputs it accepts, what outcomes it returns, and which effects require runtime enforcement."/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/agentic-ai-patterns/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/agentic-ai-patterns/_astro/common.DpCNqLKh.css"><script type="module" src="/agentic-ai-patterns/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/agentic-ai-patterns/" class="site-title sl-flex" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>Agentic AI Patterns</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/agentic-ai-patterns/_astro/Search.astro_astro_type_script_index_0_lang.Rp0jartH.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="0bvhmwj" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/start/" class="large" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Getting started</span></a></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Patterns</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>governance</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/action-selector/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Action selector</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/agent-and-tool-registry/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent and tool registry</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/authenticated-inter-agent-communication/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Authenticated inter-agent communication</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/code-then-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Code-then-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/context-minimization/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context minimization</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/dual-llm-privileged-and-quarantined/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Dual LLM (privileged and quarantined)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/human-approval-gate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Human approval gate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/kill-switch-behavior-monitoring/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Kill switch and behavior monitoring</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/layered-guardrails/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Layered guardrails</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/least-agency-tool-scoping/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Least-agency tool scoping</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/llm-map-reduce-untrusted-data/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>LLM map-reduce for untrusted data</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/memory-integrity/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Memory integrity</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/per-agent-identity-and-delegation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Per-agent identity and delegation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/plan-then-execute-security-view/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-then-execute (security view)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/policy-gateway-private-tool-gateway/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Policy gateway</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/sandboxed-code-execution/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Sandboxed code execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/tool-risk-rating/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool risk rating</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/trajectory-audit-trail/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory audit trail</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/transparent-reasoning-trust-calibration/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Transparent reasoning for trust calibration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/governance/untrusted-content-isolation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Untrusted-content isolation</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>orchestration</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/agent-to-agent-delegation-a2a/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agent-to-agent delegation (A2A)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/blackboard-shared-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Blackboard / shared memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/event-driven-choreography/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Event-driven choreography</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/group-chat-debate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Group chat / debate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/handoff-decentralized/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Handoff (decentralized)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/hybrid-custom-logic-workflow/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Hybrid / custom-logic workflow</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/orchestrator-workers-coordinator-supervisor/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Orchestrator-workers (coordinator, supervisor)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/parallelization-sectioning-voting/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Parallelization (sectioning and voting)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/prompt-chaining-sequential-pipeline/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt chaining (sequential pipeline)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/routing-dispatcher/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Routing (dispatcher)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/single-agent-with-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Single agent with tools</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/swarm-network/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Swarm / network</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/orchestration/task-ledger-planner-magentic/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Task-ledger planner (Magentic)</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reasoning</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/agentic-rag/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Agentic RAG</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/context-compaction-isolation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Context compaction and isolation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/evaluator-optimizer-maker-checker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Evaluator-optimizer (maker-checker)</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/knowledge-graph-lesson-store/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Knowledge-graph lesson store</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/plan-and-execute/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Plan-and-execute</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/progressive-tool-context-loading/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Progressive tool and context loading</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/react/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>ReAct</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/reflection-self-critique/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Reflection / self-critique</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/self-consistency-best-of-n/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Self-consistency / best-of-N</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/structured-output-contract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Structured output contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tiered-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tiered memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tool-contract/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tool contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reasoning/tree-graph-search-thoughts/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Tree / graph search over thoughts</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>reliability</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/bulkhead/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Bulkhead</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/checkpoint-durable-execution/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Checkpoint and durable execution</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/circuit-breaker/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Circuit breaker</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/graceful-degradation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Graceful degradation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/idempotent-tool-calls/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Idempotent tool calls</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/inter-step-output-validation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Inter-step output validation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/loop-and-stall-guard/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Loop and stall guard</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-failover/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model failover</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/model-tiering/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Model tiering</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/prompt-context-caching/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Prompt and context caching</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/retry-with-backoff-and-deadlines/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Retry with backoff and deadlines</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/run-budget-envelope/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Run budget envelope</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/saga-compensation/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Saga / compensation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-evals/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory evals</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/trajectory-tracing/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Trajectory tracing</span></a></li><li data-astro-cid-rmhv4bp6><a href="/agentic-ai-patterns/patterns/reliability/workflow-tests-mocked-tools/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Workflow tests with mocked tools</span></a></li></ul></details></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#overview" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#deep-dive" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Deep dive</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#design" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Design</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#implementation" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Implementation</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#operations" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Operations</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#security-and-identity" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Security and identity</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#how-it-differs-from-related-patterns" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>How it differs from related patterns</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#variants-and-known-uses" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Variants and known uses</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#names-and-references" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Names and references</span></a></li></ul></li></ul></nav></starlight-toc><script type="module" src="/agentic-ai-patterns/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>Tool contract</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div class="sl-markdown-content"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer</td>
+<td>Reasoning</td>
+</tr>
+<tr>
+<td>Basis</td>
+<td>Author-composed</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>Tool definitions and invocation handling within an agent run, including remote-agent adapters</td>
+</tr>
+<tr>
+<td>Autonomy</td>
+<td>Bounded tool-use loop</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Needs first</td>
+<td>A clear capability, input and output definitions, an identity policy, and a safe execution boundary</td>
+</tr>
+<tr>
+<td>Main risk</td>
+<td>The agent misuses a broadly scoped tool or treats a description or result as trusted policy</td>
+</tr>
+<tr>
+<td>Related</td>
+<td>Single agent with tools, least-agency tool scoping, human approval gate, inter-step output validation</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="overview">Overview</h2><a class="sl-anchor-link" href="#overview"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Overview”</span></a></div>
+<p><strong>In one sentence:</strong> a tool contract tells an agent what a capability does, when to use it, what information it accepts, what it returns, and which effects it can cause.</p>
+<p><strong>Everyday analogy:</strong> a service counter lists what it handles, needed information, likely outcomes, and when staff approval is needed.</p>
+<p><strong>The problem:</strong> agents choose among capabilities, but execution code needs precise requests and enforces real permissions. Vague or broad contracts invite wrong calls; valid-looking requests can still be unsafe or unauthorized.</p>
+<p><strong>How it works</strong></p>
+<ol>
+<li>State a tool’s purpose, inputs, outcomes, and effects.</li>
+<li>Expose it for the agent to choose and call.</li>
+<li>Validate and authorize the proposal before execution; return a declared outcome.</li>
+</ol>
+<p><img src="/agentic-ai-patterns/diagrams/tool-contract-overview.svg" alt="A tool contract guides agent selection while application code checks and authorizes each proposed call"></p>
+<p><strong>Use it when</strong></p>
+<ul>
+<li>An agent chooses among several capabilities with different purposes or permissions.</li>
+<li>Tool calls have structured inputs, outputs, or side effects.</li>
+<li>Callers need clear, recoverable errors rather than raw implementation failures.</li>
+</ul>
+<p><strong>Skip it when</strong></p>
+<ul>
+<li>A deterministic application calls one fixed function without model selection.</li>
+<li>A tool has no stable purpose, owner, or authorization boundary.</li>
+<li>A schema-only description would be mistaken for permission enforcement.</li>
+</ul>
+<p><strong>For agents specifically:</strong> the model proposes tool names and arguments, but application code must validate and authorize every call.</p>
+<p><strong>You gain:</strong> clearer selection, more predictable inputs, and results the agent can handle.
+<strong>It costs:</strong> contract design, validation, compatibility work, and tool-use evaluation.</p>
+<p><strong>Related:</strong> single agent with tools, least-agency tool scoping, human approval gate, inter-step output validation.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="deep-dive">Deep dive</h2><a class="sl-anchor-link" href="#deep-dive"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Deep dive”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="design">Design</h3><a class="sl-anchor-link" href="#design"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Design”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="prerequisites">Prerequisites</h4><a class="sl-anchor-link" href="#prerequisites"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Prerequisites”</span></a></div>
+<ul>
+<li>Each tool has an accountable owner, one clear capability, and a defined caller identity.</li>
+<li>The tool’s permissible uses, forbidden uses, side effects, and authorization scope are known.</li>
+<li>Input and result types can be represented in the target model and runtime’s supported schema subset.</li>
+<li>The runtime can validate calls, enforce policy, bound cost and duration, and produce controlled errors.</li>
+<li>Tests cover correct selection, valid and invalid arguments, denied operations, side effects, and tool failures.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="problem-and-forces">Problem and forces</h4><a class="sl-anchor-link" href="#problem-and-forces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Problem and forces”</span></a></div>
+<ul>
+<li><strong>Expressiveness vs selection clarity:</strong> a broad tool can cover many tasks, but makes its safe use and permission surface harder to understand.</li>
+<li><strong>Model flexibility vs deterministic guarantees:</strong> free-form calls are adaptable, while constrained fields and result types are easier for code to validate.</li>
+<li><strong>Useful context vs prompt burden:</strong> detailed descriptions reduce ambiguity, but every exposed definition and result consumes context.</li>
+<li><strong>Recoverable errors vs information exposure:</strong> actionable feedback helps a model adjust, but raw exceptions can disclose internals or sensitive data.</li>
+</ul>
+<div class="sl-heading-wrapper level-h4"><h4 id="what-is-different-for-agents">What is different for agents</h4><a class="sl-anchor-link" href="#what-is-different-for-agents"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “What is different for agents”</span></a></div>
+<p>Traditional API contracts guide a deterministic caller. An agent also reads descriptions to decide which capability to use and how to form a request; the same wording and schema therefore influence model behavior. Schema validation can constrain the request’s shape, but it does not prove that the intent is safe, the caller is authorized, or the result is correct. The runtime—not the model-facing description—must enforce identity, business rules, approval, limits, and effect boundaries. Tool results re-enter model context, so they also need bounded size, stable meaning, and treatment as untrusted data.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="structure">Structure</h4><a class="sl-anchor-link" href="#structure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Structure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tool contract</td>
+<td>Describes purpose, selection, inputs, outputs, error meaning, effects, and limits</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Agent model</td>
+<td>Selects a declared capability and proposes arguments</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Invocation runtime</td>
+<td>Parses and validates calls, binds identity, applies policy, and enforces budgets</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Tool implementation</td>
+<td>Performs only the capability allowed by its own permissions</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Result adapter</td>
+<td>Normalizes outcomes into a stable, bounded result for the agent</td>
+<td>Recommended</td>
+</tr>
+</tbody>
+</table>
+<p><img src="/agentic-ai-patterns/diagrams/tool-contract-structure.svg" alt="The runtime exposes a tool contract, validates the agent’s call, invokes the tool, and returns a bounded result"></p>
+<div class="sl-heading-wrapper level-h4"><h4 id="runtime-flow">Runtime flow</h4><a class="sl-anchor-link" href="#runtime-flow"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Runtime flow”</span></a></div>
+<ol>
+<li>The runtime selects the tool definitions available to this agent and identity, then exposes their contracts to the model.</li>
+<li>The model may return a tool name and proposed arguments; the runtime rejects unknown tools and parses the request.</li>
+<li>The runtime validates schema and business constraints, checks authorization and any required approval, and applies time, rate, and cost limits.</li>
+<li>The runtime invokes the implementation through its declared interface; the implementation returns a result or classified error.</li>
+<li>The runtime normalizes and size-limits the outcome, records the call, and returns the result to the model or a terminal status to the user.</li>
+</ol>
+<div class="sl-heading-wrapper level-h4"><h4 id="contract-surface">Contract surface</h4><a class="sl-anchor-link" href="#contract-surface"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Contract surface”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Contract element</th>
+<th>What it communicates</th>
+<th>Runtime obligation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name and purpose</td>
+<td>A stable, distinct capability and the task it serves</td>
+<td>Reject unknown or ambiguous names; namespace when tools are aggregated</td>
+</tr>
+<tr>
+<td>Selection guidance</td>
+<td>When to use the tool, when not to use it, prerequisites, and limits</td>
+<td>Treat as guidance only; policy must not depend on the model obeying prose</td>
+</tr>
+<tr>
+<td>Input schema</td>
+<td>Required and optional fields, types, enums, units, formats, and meaningful constraints</td>
+<td>Validate parsed values and additional business rules before execution</td>
+</tr>
+<tr>
+<td>Result schema</td>
+<td>Stable fields, units, semantic identifiers, provenance, and truncation signals</td>
+<td>Validate or normalize outputs; bound size and exclude unnecessary data</td>
+</tr>
+<tr>
+<td>Effects and authority</td>
+<td>Read/write behavior, scope, reversibility, and approval requirements</td>
+<td>Enforce least privilege and authorization independently of model arguments</td>
+</tr>
+<tr>
+<td>Error semantics</td>
+<td>Stable error categories, whether retry may help, and information needed to recover</td>
+<td>Return safe, actionable results; do not expose stack traces, secrets, or raw dependency output</td>
+</tr>
+<tr>
+<td>Limits and lifecycle</td>
+<td>Rate, duration, pagination, idempotency, state-handle lifetime, and version</td>
+<td>Enforce limits and publish compatible changes deliberately</td>
+</tr>
+</tbody>
+</table>
+<p>Descriptions should use concrete names and state what the tool does and does not do. Prefer one cohesive, task-level capability over a confusing set of overlapping calls or a single unrestricted “do anything” tool. Combine operations only when the combined operation has a clear purpose and the runtime can enforce its complete authority. Keep result fields high-signal; expose identifiers needed by later calls without returning entire records by default.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="reasoning-loop">Reasoning loop</h4><a class="sl-anchor-link" href="#reasoning-loop"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Reasoning loop”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Current state</th>
+<th>Condition</th>
+<th>Runtime action</th>
+<th>Next state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contracts loaded</td>
+<td>Tool is in the caller’s authorized set</td>
+<td>Supply the contract to the model</td>
+<td>Selection</td>
+</tr>
+<tr>
+<td>Selection</td>
+<td>Model returns a final answer or no call</td>
+<td>Follow the declared no-tool path</td>
+<td>Complete</td>
+</tr>
+<tr>
+<td>Selection</td>
+<td>Model proposes a known tool call</td>
+<td>Parse and validate the proposal</td>
+<td>Authorized or rejected</td>
+</tr>
+<tr>
+<td>Authorized</td>
+<td>Policy and any approval permit the effect</td>
+<td>Execute once under bounded credentials</td>
+<td>Result or unknown outcome</td>
+</tr>
+<tr>
+<td>Rejected</td>
+<td>Invalid input, policy denial, or approval required</td>
+<td>Return the declared status without executing the action</td>
+<td>Revise, await approval, or stop</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>Outcome is valid and within size limits</td>
+<td>Return normalized outcome to the model</td>
+<td>Selection or complete</td>
+</tr>
+<tr>
+<td>Any active state</td>
+<td>Limit, timeout, or dependency failure occurs</td>
+<td>Stop or follow an explicit safe fallback</td>
+<td>Terminal or unresolved</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="model-and-context-requirements">Model and context requirements</h4><a class="sl-anchor-link" href="#model-and-context-requirements"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Model and context requirements”</span></a></div>
+<p>The model needs concise, non-contradictory tool names and descriptions that distinguish neighboring tools. Field names, units, formats, optionality, and examples should remove implicit assumptions without making the definition so large that important tools disappear in context. Results should preserve identifiers and facts needed for subsequent calls while avoiding unrelated records. A provider’s constrained-generation feature can reduce malformed arguments when supported, but the runtime still parses and validates every invocation.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="cost-profile">Cost profile</h4><a class="sl-anchor-link" href="#cost-profile"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Cost profile”</span></a></div>
+<p>Tool descriptions, schemas, examples, and results use model context and may add per-step token cost. More tools increase selection ambiguity and prompt size; large outputs can crowd out task instructions. Tool executions add dependency latency and operational cost, while retries of side-effecting calls can duplicate effects. Measure tool-selection success, invalid-call rate, output size, latency, and cost on representative tasks; reduce unused or redundant tools and return only task-relevant results.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="scope-notes">Scope notes</h4><a class="sl-anchor-link" href="#scope-notes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Scope notes”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Key</th>
+<th>Special considerations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tool</td>
+<td>One capability and its definition</td>
+<td>Define effects, required inputs, output semantics, and failure categories for the operation</td>
+</tr>
+<tr>
+<td>Tool server</td>
+<td>A discoverable collection of capabilities</td>
+<td>Namespace names, scope discovery to identity, and review changes to descriptions or schemas</td>
+</tr>
+<tr>
+<td>Model endpoint</td>
+<td>Provider-specific representation</td>
+<td>Adapt the contract to supported schema features; do not assume strict generation or identical error behavior across providers</td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>Set of tools presented to one model</td>
+<td>Expose only task-relevant tools with the caller’s granted permissions</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>Individual invocations and outcomes</td>
+<td>Keep identity, budgets, approval state, correlation, and retry semantics tied to the run</td>
+</tr>
+<tr>
+<td>Remote agent</td>
+<td>Adapter exposes a remote agent as a tool</td>
+<td>This contract covers the adapter only; remote-agent task semantics, identity, and the remote boundary remain separate</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="policy-stack">Policy stack</h4><a class="sl-anchor-link" href="#policy-stack"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Policy stack”</span></a></div>
+<p>Apply controls in this order: choose a contract set allowed for the caller; parse and validate the proposed name and arguments; authorize the operation and validate business invariants; obtain approval when policy requires it; execute with scoped credentials and limits; normalize and validate the result; then return a bounded status to the model. A schema is not an authorization policy. A tool description is not an approval gate. A model-generated explanation is not proof that an action is permitted.</p>
+<p>For retries, classify whether the operation is read-only, idempotent, or non-idempotent. Retry only declared transient failures within the budget. If a timeout occurs after a possible side effect, report an unknown outcome and query operation status or use a server-enforced idempotency key before attempting the action again. Do not let the model invent a substitute tool or silently widen scope when a call is denied.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="implementation">Implementation</h3><a class="sl-anchor-link" href="#implementation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Implementation”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="protocols">Protocols</h4><a class="sl-anchor-link" href="#protocols"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Protocols”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Protocol</th>
+<th>Role in this pattern</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP</td>
+<td>Can publish and invoke discoverable tool definitions, including schemas and tool results</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>A2A</td>
+<td>Separate agent-to-agent delegation; it does not define this tool contract or act as a generic tool-call protocol</td>
+<td>Not required</td>
+</tr>
+<tr>
+<td>Direct API (REST, gRPC, SDK)</td>
+<td>Connects the runtime to model endpoints and tool implementations</td>
+<td>Common</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>Carries calls and results for the selected protocol or local adapter</td>
+<td>No separate protocol</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>Supplies the user, agent, tenant, and delegated authority to policy checks</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Contracts</td>
+<td>Defines model-facing descriptions, input/output shapes, effects, limits, and error semantics</td>
+<td>Core of this pattern</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>Records definition version, selection, validation, authorization, outcome, and duration</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="infrastructure">Infrastructure</h4><a class="sl-anchor-link" href="#infrastructure"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Infrastructure”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Why this pattern needs it</th>
+<th>Typical options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent runtime</td>
+<td>Hosts tool exposure, call parsing, and result delivery</td>
+<td>Application loop or workflow runtime</td>
+</tr>
+<tr>
+<td>Tool registry</td>
+<td>Stores named definitions and controlled versions</td>
+<td>Versioned application configuration or a governed registry</td>
+</tr>
+<tr>
+<td>Schema and business validation</td>
+<td>Rejects malformed or invalid calls before side effects</td>
+<td>Schema validator plus domain validation</td>
+</tr>
+<tr>
+<td>Identity and policy enforcement</td>
+<td>Restricts the selected tool and each operation</td>
+<td>Application authorization, IAM, or policy decision point</td>
+</tr>
+<tr>
+<td>Approval interface</td>
+<td>Pauses sensitive operations for human decision</td>
+<td>Application confirmation or workflow approval</td>
+</tr>
+<tr>
+<td>Result adapter</td>
+<td>Returns stable, bounded and model-readable outcomes</td>
+<td>Typed response mapping and size limits</td>
+</tr>
+<tr>
+<td>Evaluation and observability</td>
+<td>Detects selection errors, contract drift, and unsafe outcomes</td>
+<td>Task suite, call traces, metrics, and audit records</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Placement:</strong> keep the contract definition available to the model, but place parsing, authorization, approval, business validation, and budget enforcement in the runtime path before the tool executes. Keep service credentials and unrestricted APIs behind the tool implementation or a policy enforcement point; do not pass them to the model. Validate and bound the tool result before adding it to model context. A protocol’s schema validation complements these checks but does not replace them.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="state-and-data">State and data</h4><a class="sl-anchor-link" href="#state-and-data"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “State and data”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Where and lifetime</th>
+<th>Consistency and trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contract definition and version</td>
+<td>Governed registry or application configuration; retained for the release lifetime</td>
+<td>Pin or review changes so tool meaning does not drift unnoticed</td>
+</tr>
+<tr>
+<td>Exposed tool set</td>
+<td>Request or run context</td>
+<td>Must match caller authority; dynamic changes can affect selection and caching</td>
+</tr>
+<tr>
+<td>Invocation and correlation record</td>
+<td>Run trace and audit store under retention policy</td>
+<td>Link request, identity, contract version, decision, and result without logging secrets</td>
+</tr>
+<tr>
+<td>Idempotency key or operation handle</td>
+<td>Tool service and run state until completion or expiry</td>
+<td>Must be validated against caller identity; expiry and unknown completion need explicit errors</td>
+</tr>
+<tr>
+<td>Tool result</td>
+<td>Run context for the next model step; persist only as needed</td>
+<td>Minimize and label untrusted content; preserve only fields needed for next actions</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="operations">Operations</h3><a class="sl-anchor-link" href="#operations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Operations”</span></a></div>
+<div class="sl-heading-wrapper level-h4"><h4 id="failure-modes">Failure modes</h4><a class="sl-anchor-link" href="#failure-modes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Failure modes”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Symptom</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vague or overlapping tools</td>
+<td>Wrong tool selected or calls repeatedly switch between similar capabilities</td>
+<td>Give each tool a distinct purpose, selection guidance, and namespace; evaluate ambiguous tasks</td>
+</tr>
+<tr>
+<td>Malformed arguments</td>
+<td>Missing fields, wrong types, or unsupported values reach the adapter</td>
+<td>Parse and validate before execution; return a safe field-level correction</td>
+</tr>
+<tr>
+<td>Schema-valid but invalid request</td>
+<td>Values fit the schema but violate domain rules or preconditions</td>
+<td>Validate business invariants and current state at the implementation boundary</td>
+</tr>
+<tr>
+<td>Unauthorized or over-scoped call</td>
+<td>Agent requests another tenant’s data or an action beyond its role</td>
+<td>Bind identity from the caller; deny in code and avoid asking the model to broaden authority</td>
+</tr>
+<tr>
+<td>Unexpected side effect</td>
+<td>Read-like wording conceals mutation, or retry duplicates an action</td>
+<td>Declare effects, use least privilege, require approval where needed, and enforce idempotency</td>
+</tr>
+<tr>
+<td>Timeout after possible completion</td>
+<td>The agent cannot tell whether a write happened and tries again</td>
+<td>Return an unknown-outcome status; query operation state or use idempotency before retry</td>
+</tr>
+<tr>
+<td>Malformed or oversized result</td>
+<td>Output fails validation or consumes too much context</td>
+<td>Validate, normalize, paginate or truncate with an explicit continuation signal</td>
+</tr>
+<tr>
+<td>Unhelpful or unsafe error</td>
+<td>Raw exception leaks details or the model cannot recover</td>
+<td>Map failures to stable categories and concise, actionable, non-sensitive guidance</td>
+</tr>
+<tr>
+<td>Definition drift or poisoning</td>
+<td>Name, schema, or instructions change and alter model behavior</td>
+<td>Track provenance and version; review changes; refresh cached definitions deliberately</td>
+</tr>
+<tr>
+<td>Tool-call loop or abuse</td>
+<td>Repeated calls exhaust quotas, budgets, or external services</td>
+<td>Enforce per-run and per-tool limits, rate limits, deadlines, and a terminal policy</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h4"><h4 id="trade-offs-and-consequences">Trade-offs and consequences</h4><a class="sl-anchor-link" href="#trade-offs-and-consequences"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Trade-offs and consequences”</span></a></div>
+<p>Author’s assessment, not measured:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latency</td>
+<td>Adds validation and policy checks to each call; human approval can pause a run</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Tool definitions and outputs consume context; validation and audit add operational work</td>
+</tr>
+<tr>
+<td>Reliability</td>
+<td>Stable contracts improve integration, but drift and provider schema differences remain</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>Increases with versioning, identity, side effects, approval, and compatibility requirements</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Makes authority and effects explicit, but metadata and results remain attack surfaces</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gains:</strong> clearer tool selection, validation before execution, and predictable outcomes for replanning.
+<strong>Liabilities:</strong> the contract can be incomplete or misleading, while enforcement and authorization still require correct code.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="observability-and-evaluation">Observability and evaluation</h4><a class="sl-anchor-link" href="#observability-and-evaluation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Observability and evaluation”</span></a></div>
+<p>Record the contract identifier and version, model endpoint, offered tools, selected tool, parsed arguments after sensitive-field redaction, schema and business-validation outcomes, authorization and approval decisions, execution status, result category, latency, retries, and terminal reason. Keep the principal and correlation identifiers needed for audit, but do not log credentials or unrestricted result bodies by default.</p>
+<p>Build a task suite with clear expected outcomes. Measure correct tool selection, required-argument accuracy, invalid-call rejection, task completion, safe abstention, permission-denial behavior, result-use correctness, duplicate side effects, token use, latency, and cost. Include ambiguous requests, malformed and boundary values, cross-tenant attempts, prompt-injected tool metadata and results, tool removal or schema changes, timeouts after writes, and calls that should not use a tool. Compare contract revisions on held-out tasks; a model’s self-reported confidence is not a quality signal.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="quality-signals">Quality signals</h4><a class="sl-anchor-link" href="#quality-signals"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Quality signals”</span></a></div>
+<p>Track whether the agent selects the intended tool, whether the runtime blocks invalid or unauthorized calls before execution, whether outputs remain within the contract, and whether retries avoid duplicate effects. Monitor rates of repeated calls, denied calls, schema failures, unknown outcomes, oversized responses, and contract-version mismatches. Improvements in call validity do not by themselves establish that the agent’s final answer or action is correct.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="security-and-identity">Security and identity</h3><a class="sl-anchor-link" href="#security-and-identity"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Security and identity”</span></a></div>
+<ul>
+<li>Treat model-generated tool names and arguments as untrusted proposals. Validate syntax, business meaning, identity, and authorization in code.</li>
+<li>Give each tool only the permissions and data scope required for its purpose; use separate read and write capabilities where that makes authority clearer.</li>
+<li>Treat tool descriptions, server metadata, and returned content as untrusted unless the source and version are governed. They must not override system policy or grant new authority.</li>
+<li>Require human confirmation for high-impact or destructive operations when policy calls for it; the contract can disclose this requirement but cannot implement approval by itself.</li>
+<li>Apply per-tool budgets, rate limits, deadlines, and egress controls to reduce misuse and loop amplification.</li>
+<li>Map to OWASP ASI02 (Tool Misuse and Exploitation). Identity escalation and compromised tool supply chains require their own controls as well.</li>
+<li>Redact sensitive arguments and results in telemetry; preserve only data required for audit, incident response, and retention obligations.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="how-it-differs-from-related-patterns">How it differs from related patterns</h3><a class="sl-anchor-link" href="#how-it-differs-from-related-patterns"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How it differs from related patterns”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Protects against</th>
+<th>Acts on</th>
+<th>Relationship</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tool contract</td>
+<td>Ambiguous capabilities, malformed calls, and unclear result semantics</td>
+<td>Definition and execution boundary for one tool</td>
+<td>This pattern; it specifies an interface and its semantics</td>
+</tr>
+<tr>
+<td>Single agent with tools</td>
+<td>A fixed prompt that cannot interact with external capabilities</td>
+<td>Agent-level tool-use loop</td>
+<td>Uses tool contracts but does not define the quality of each contract</td>
+</tr>
+<tr>
+<td>Least-agency tool scoping</td>
+<td>Excessive tool permissions or autonomy</td>
+<td>Identity, permissions, and available capability scope</td>
+<td>Enforces authority; a contract only describes it</td>
+</tr>
+<tr>
+<td>Human approval gate</td>
+<td>Unreviewed high-impact actions</td>
+<td>A pause before a governed action</td>
+<td>Adds a decision point; the tool contract should disclose its use</td>
+</tr>
+<tr>
+<td>Structured output contract</td>
+<td>Unpredictable model-generated output</td>
+<td>Model output format</td>
+<td>Constrains model responses, not the behavior or authority of an external tool</td>
+</tr>
+<tr>
+<td>Inter-step output validation</td>
+<td>Invalid outputs passed between workflow steps</td>
+<td>Data passed between steps</td>
+<td>Validates outputs; tool contracts define the tool call and result boundary</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="variants-and-known-uses">Variants and known uses</h3><a class="sl-anchor-link" href="#variants-and-known-uses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Variants and known uses”</span></a></div>
+<ul>
+<li><strong>Variants:</strong> read-only query tool; state-changing action tool; long-running operation returning a status handle; composite task-level tool; dynamically discovered tool with a versioned definition.</li>
+<li><strong>Combines with:</strong> single agent with tools, least-agency tool scoping, human approval gate, inter-step output validation, run budget envelope.</li>
+<li><strong>Anti-patterns:</strong> one unrestricted tool for unrelated actions; vague tool descriptions; schema-only security; raw exceptions as model instructions; hidden write effects; silent retries after unknown completion; unrestricted or unbounded results.</li>
+<li><strong>Example (generic):</strong> a travel assistant can look up available itineraries and separately reserve one. The reservation contract states which itinerary identifier is accepted, that it creates a booking, which identity may book, when confirmation is required, and how to check the booking status after a timeout.</li>
+<li><strong>Known uses (candidates to verify before publishing):</strong> OpenAI function calling, Anthropic tool use, and MCP tool definitions are concrete tool-definition mechanisms; none alone names this full author-composed contract pattern.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="names-and-references">Names and references</h3><a class="sl-anchor-link" href="#names-and-references"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Names and references”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Name used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenAI API documentation</td>
+<td>Function calling; tool calling</td>
+</tr>
+<tr>
+<td>Anthropic developer documentation</td>
+<td>Tool use; tool definitions</td>
+</tr>
+<tr>
+<td>Anthropic Engineering</td>
+<td>Writing tools for agents</td>
+</tr>
+<tr>
+<td>Model Context Protocol</td>
+<td>Tools</td>
+</tr>
+<tr>
+<td>OWASP GenAI Security Project</td>
+<td>Tool Misuse and Exploitation</td>
+</tr>
+<tr>
+<td>This catalog</td>
+<td>Tool contract (aliases: tool design, agent-facing tool definition)</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Reference</th>
+<th>Publisher</th>
+<th>Supports</th>
+<th>Review status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Related guidance</td>
+<td><a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/">A practical guide to building agents</a></td>
+<td>OpenAI</td>
+<td>OpenAI recommends standardized, documented, and tested tool definitions for reuse and discoverability.</td>
+<td>Skimmed, 2026-12-06</td>
+</tr>
+<tr>
+<td>Vendor guidance</td>
+<td><a href="https://developers.openai.com/api/docs/guides/function-calling">Function calling</a></td>
+<td>OpenAI</td>
+<td>Tool purpose and descriptions, parameter schemas, strict-mode limitations, execution flow, and tool outputs</td>
+<td>Skimmed, 2026-11-26</td>
+</tr>
+<tr>
+<td>Vendor guidance</td>
+<td><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools">Define tools</a></td>
+<td>Anthropic</td>
+<td>Tool names, descriptions, input schemas, examples, and provider-specific validation behavior</td>
+<td>Skimmed, 2026-11-26</td>
+</tr>
+<tr>
+<td>Vendor guidance</td>
+<td><a href="https://www.anthropic.com/research/writing-tools-for-agents">Writing tools for agents</a></td>
+<td>Anthropic Engineering</td>
+<td>Tool selection clarity, task-level capabilities, compact results, error guidance, and evaluation</td>
+<td>Read, 2026-11-26</td>
+</tr>
+<tr>
+<td>Specification</td>
+<td><a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">Tools, 2026-07-28</a></td>
+<td>Model Context Protocol</td>
+<td>Input and output schemas, tool results and errors, annotations, authorization concerns, and invocation safeguards</td>
+<td>Skimmed, 2026-11-26</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td><a href="https://genai.owasp.org/agentic-applications-2026/asi02-tool-misuse-and-exploitation/">ASI02: Tool Misuse and Exploitation</a></td>
+<td>OWASP GenAI Security Project</td>
+<td>Least-privilege tool scopes, action-level approval, budgets, tool poisoning, and audit</td>
+<td>Read, 2026-11-26</td>
+</tr>
+</tbody>
+</table>
+<p>Last reviewed: 2026-11-26 (reviewed).</p>
+</div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/agentic-ai-patterns/patterns/reasoning/tiered-memory/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Tiered memory</span></span></a><a href="/agentic-ai-patterns/patterns/reasoning/tree-graph-search-thoughts/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Tree / graph search over thoughts</span></span></a></div></footer><div class="author-footer" data-astro-cid-jo6i4kqk><p data-astro-cid-jo6i4kqk>Rakesh Vikhar · Principal AI Architect</p><p data-astro-cid-jo6i4kqk>Focused on agentic AI architecture and AI platform engineering.</p></div></div></div></main></div></div></div></div></body></html>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 680 294" role="img" aria-labelledby="t d">
+<title id="t">ReAct overview</title>
+<desc id="d">The agent chooses an action, uses the result to decide whether to continue, and returns a final answer when ready.</desc>
+<style>
+.t{font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.s{font:12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.lb{font:12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#5F5E5A}
+.k-n rect{fill:#F1EFE8;stroke:#B4B2A9;stroke-width:1}
+.k-n .t{fill:#2C2C2A}.k-n .s{fill:#5F5E5A}
+.k-p rect{fill:#E1F5EE;stroke:#0F6E56;stroke-width:1}
+.k-p .t{fill:#04342C}.k-p .s{fill:#0F6E56}
+.k-g rect{fill:#EAF3DE;stroke:#3B6D11;stroke-width:1}
+.k-g .t{fill:#173404}.k-g .s{fill:#3B6D11}
+.k-a rect{fill:#FAEEDA;stroke:#854F0B;stroke-width:1}
+.k-a .t{fill:#412402}.k-a .s{fill:#854F0B}
+.k-r rect{fill:#FCEBEB;stroke:#A32D2D;stroke-width:1}
+.k-r .t{fill:#501313}.k-r .s{fill:#A32D2D}
+.ar{stroke:#5F5E5A;stroke-width:1.5;fill:none}
+.mk{stroke:#5F5E5A;stroke-width:1.5;fill:none}
+.bd{fill:none;stroke:#888780;stroke-width:1;stroke-dasharray:6 4}
+@media (prefers-color-scheme: dark){
+.lb{fill:#B4B2A9}
+.k-n rect{fill:#2C2C2A;stroke:#5F5E5A}.k-n .t{fill:#D3D1C7}.k-n .s{fill:#B4B2A9}
+.k-p rect{fill:#04342C;stroke:#5DCAA5}.k-p .t{fill:#9FE1CB}.k-p .s{fill:#5DCAA5}
+.k-g rect{fill:#173404;stroke:#97C459}.k-g .t{fill:#C0DD97}.k-g .s{fill:#97C459}
+.k-a rect{fill:#412402;stroke:#EF9F27}.k-a .t{fill:#FAC775}.k-a .s{fill:#EF9F27}
+.k-r rect{fill:#501313;stroke:#F09595}.k-r .t{fill:#F7C1C1}.k-r .s{fill:#F09595}
+.ar,.mk{stroke:#B4B2A9}
+.bd{stroke:#888780}
+}
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk" d="M2 1L8 5L2 9"/></marker></defs>
+<g class="k-p"><rect x="30" y="56" width="140" height="56" rx="8"/>
+<text class="t" x="100.0" y="76.0" text-anchor="middle" dominant-baseline="central">Agent</text>
+<text class="s" x="100.0" y="95.0" text-anchor="middle" dominant-baseline="central">decides next step</text>
+</g>
+<g class="k-p"><rect x="270" y="56" width="140" height="56" rx="8"/>
+<text class="t" x="340.0" y="76.0" text-anchor="middle" dominant-baseline="central">Action</text>
+<text class="s" x="340.0" y="95.0" text-anchor="middle" dominant-baseline="central">bounded operation</text>
+</g>
+<g class="k-n"><rect x="510" y="56" width="140" height="56" rx="8"/>
+<text class="t" x="580.0" y="76.0" text-anchor="middle" dominant-baseline="central">Observation</text>
+<text class="s" x="580.0" y="95.0" text-anchor="middle" dominant-baseline="central">new information</text>
+</g>
+<g class="k-g"><rect x="510" y="176" width="140" height="56" rx="8"/>
+<text class="t" x="580.0" y="196.0" text-anchor="middle" dominant-baseline="central">Answer</text>
+<text class="s" x="580.0" y="215.0" text-anchor="middle" dominant-baseline="central">or continue</text>
+</g>
+<path d="M172.0 76.0 L262.0 76.0" class="ar" marker-end="url(#ah)"/>
+<text class="lb" x="217.0" y="63.0" text-anchor="middle" dominant-baseline="central">1 · decide</text>
+<path d="M412.0 76.0 L502.0 76.0" class="ar" marker-end="url(#ah)"/>
+<text class="lb" x="457.0" y="63.0" text-anchor="middle" dominant-baseline="central">2 · act</text>
+<path d="M580.0 114.0 L580.0 168.0" class="ar" marker-end="url(#ah)"/>
+<text class="lb" x="592.0" y="142.0" text-anchor="start" dominant-baseline="central">3 · assess</text>
+<g class="k-p"><rect x="30" y="259" width="14" height="14" rx="3"/></g>
+<text class="lb" x="52.0" y="266.0" text-anchor="start" dominant-baseline="central">Pattern component</text>
+<g class="k-n"><rect x="188" y="259" width="14" height="14" rx="3"/></g>
+<text class="lb" x="210.0" y="266.0" text-anchor="start" dominant-baseline="central">Existing system</text>
+<g class="k-g"><rect x="333" y="259" width="14" height="14" rx="3"/></g>
+<text class="lb" x="355.0" y="266.0" text-anchor="start" dominant-baseline="central">Healthy state</text>
+</svg>
